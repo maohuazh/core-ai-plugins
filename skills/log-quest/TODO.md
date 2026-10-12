@@ -33,10 +33,17 @@
 
 ## 步骤 2 · 事实层
 
-- [ ] 2.1 `parse_trace.py` —— 归一三份互相打架的解析规范，以 `examples/` 为回归夹具
-- [ ] 2.2 `normalize.py` —— ES 响应 → 结构化 + QueryStatus 归一
-- [ ] 2.3 `redact.py` —— 脱敏（**保留** merchant_id/email/phone，见 SKILL.md:322）
-- [ ] 2.4 `tests/fixtures/` + `tests/test_parse_trace.py` / `test_redact.py`
+- [x] 2.1 `parse_trace.py` —— 归一三份互相打架的解析规范，以 `examples/` 为回归夹具
+- [x] 2.2 `normalize.py` —— ES / DB 响应 → 结构化 + 契约状态归一
+- [x] 2.3 `redact.py` —— 脱敏（**保留** merchant_id/email/phone，见 SKILL.md:322）
+- [x] 2.4 `tests/test_parse_trace.py` / `test_normalize.py` / `test_redact.py`（211 项全绿）
+
+实测确认的缺陷（均已修复并加回归测试）：
+
+- 文档正则 `id=([A-F0-9]+)` 在真实日志上命中 **3** 处，其中 2 处是
+  `correlation-id=` / `ref-id=` 请求头——取到哪个取决于行序，纯属运气
+- 文档异常正则 `ERROR \[...` **完全无法匹配**真实日志（logger 名夹在中间）
+- `Authorization: Bearer <token>` 曾被只脱敏掉 `Bearer` 一词，token 明文外泄
 
 ## 步骤 3 · 产出层
 
