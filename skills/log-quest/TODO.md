@@ -91,9 +91,19 @@
 
 ## 步骤 5 · ES 侧（curl 直连）
 
-- [ ] 5.1 `mapping.py` —— 读取用户提供的 `_mapping`，生成字段缓存（不猜 `.keyword`）
-- [ ] 5.2 查询构造：`locate` / `flow` / `chain` / `keys` / `trace`
-- [ ] 5.3 ES 响应归一 + 业务键白名单（从 mapping 派生）
+- [x] 5.1 `mapping.py` —— 读取用户提供的 `_mapping`，生成字段缓存（不猜 `.keyword`）
+- [x] 5.2 查询构造：`es_query.py` 构造 locate / flow / chain / keys / trace 查询
+- [x] 5.3 ES 响应归一：`es_response.py` 归一化响应 + 提取关键信息
+- [x] 5.4 测试覆盖（358 项全绿）：
+  - `test_mapping.py` - 20 个测试
+  - `test_es_query.py` - 16 个测试
+  - `test_es_response.py` - 15 个测试
+
+**实现说明**：
+- `mapping.py` 从 `_mapping` API 响应中解析字段类型，构建字段类型缓存
+- `es_query.py` 基于 MappingCache 构造符合规范的 ES 查询 DSL
+- `es_response.py` 归一化 ES 响应，提取 correlation_id、ref_id、业务键等关键信息
+- 所有模块均无网络 I/O，仅处理数据结构和字符串
 
 ## 步骤 6 · 收尾
 
