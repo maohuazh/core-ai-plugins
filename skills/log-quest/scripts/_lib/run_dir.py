@@ -208,6 +208,7 @@ class RunDir:
             "evidence_order": [],
             "evidence_seq": {kind: 0 for kind in contract.LOCAL_EVIDENCE_KINDS},
             "warnings": [],
+            "limitations": [],
             "field_mapping": None,
         }
 
@@ -351,6 +352,20 @@ class RunDir:
         for item in warnings:
             if item not in self.state["warnings"]:
                 self.state["warnings"].append(item)
+
+    # -- limitations --------------------------------------------------------
+
+    def add_limitation(self, limitation: dict[str, Any]) -> None:
+        """Append a limitation to run state so the report can show it.
+
+        Limitations record things like failed database queries, missing data,
+        or incomplete investigations that should be disclosed in the report.
+        """
+        self.state.setdefault("limitations", []).append(limitation)
+
+    def get_limitations(self) -> list[dict[str, Any]]:
+        """Return all recorded limitations."""
+        return list(self.state.get("limitations", []))
 
     # -- artefacts ----------------------------------------------------------
 

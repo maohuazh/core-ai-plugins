@@ -77,9 +77,17 @@
 
 ## 步骤 4 · DB 通道（无网络）
 
-- [ ] 4.1 `db_plan.py` —— 生成 §10.3 请求体（含强制 `source_log_id`）
-- [ ] 4.2 `db_ingest.py` —— 解析响应 + 登记证据 + 失败 status 进"限制"章节
-- [ ] 4.3 `tests/fixtures/responses/` —— 8 种 status 的 golden sample
+- [x] 4.1 `db_plan.py` —— 生成 §10.3 请求体（含强制 `source_log_id`）
+- [x] 4.2 `db_ingest.py` —— 解析响应 + 登记证据 + 失败 status 进"限制"章节
+- [x] 4.3 `tests/test_db_plan.py` / `test_db_ingest.py` —— 测试覆盖
+- [x] 4.4 修复 RunDir 缺失方法：`add_limitation` / `get_limitations`
+- [x] 4.5 测试通过（307 项全绿）
+
+**实现说明**：
+- `db_plan.py` 生成符合契约的请求体，强制包含 `source_log_id`（追踪字段）
+- `db_ingest.py` 解析响应，根据 `query_type` 区分 sql/mongo 证据类型
+- 失败的查询（denied/timeout/unavailable）自动记录到 limitations
+- 证据类型映射：`sql` → `kind="sql"`，`mongo_*` → `kind="mongo"`
 
 ## 步骤 5 · ES 侧（curl 直连）
 
