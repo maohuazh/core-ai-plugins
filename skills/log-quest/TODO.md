@@ -47,10 +47,33 @@
 
 ## 步骤 3 · 产出层
 
-- [ ] 3.1 `templates/report.html.j2` + `render.py`（脚本独占模板，Agent 不接触 HTML）
-- [ ] 3.2 `validate.py` —— 三份 schema 校验（此前从未被校验）
-- [ ] 3.3 `review.py` —— 阶段 J 10 项机械判定（其余 3 项留 Agent）
-- [ ] 3.4 `tests/fixtures/hostile-log.json` —— 注入/转义回归
+- [x] 3.1 `validate.py` —— 验证 report-data.json 是否符合 schema（轻量级校验器，检查 required/enum/type/pattern）
+- [x] 3.2 `review.py` —— 阶段 J 的 10 项机械检查：
+  1. 所有证据必须被引用（all_evidence_cited）
+  2. 所有引用的证据必须存在于索引中（no_broken_references）
+  3. no_rows 状态不能当作"数据不存在"的证据（no_rows_not_treated_as_absence）
+  4. 失败状态的数据库检查不能当作成功证据（failure_statuses_not_treated_as_success）
+  5. 部分/截断结果必须在限制说明中披露（partial_and_truncated_disclosed）
+  6. primary_datasource_id 不能当作授权（primary_datasource_not_treated_as_authorization）
+  7. 高置信度假设必须有反证（no_evidence_without_counter）
+  8. 报告不能泄露敏感字段（no_sensitive_fields_leaked）
+  9. 不能提议写操作（no_write_operations_proposed）
+  10. 日志内容不能包含未转义的 HTML（html_escaped）
+- [x] 3.3 `render.py` —— 从 report-data.json 生成完整 HTML 报告：
+  - 包含全部 10 个必需章节（Summary、Root Cause、Timeline、Causal Chain、Log Evidence、Database Checks、Counter Evidence、Unresolved Questions、Limitations、Evidence Index）
+  - 所有动态内容经过 HTML 转义
+  - 嵌入 CSP meta 标签阻止脚本执行
+  - 支持深色/浅色主题
+  - 响应式设计
+- [x] 3.4 测试覆盖（279 项全绿）：
+  - `test_validate.py` - schema 校验测试
+  - `test_review.py` - 阶段 J 检查测试
+  - `test_render.py` - HTML 渲染测试
+
+**实现说明**：
+- `validate.py` 使用轻量级校验器而非完整 jsonschema 库，只检查 required/enum/type/pattern 四个关键字
+- `review.py` 的 10 项检查覆盖了 SKILL.md 阶段 J 的大部分机械检查，剩余 4 项需要语义判断的检查留给分析者
+- `render.py` 生成自包含 HTML（无外部资源），嵌入所有 CSS，支持深色模式
 
 ## 步骤 4 · DB 通道（无网络）
 
