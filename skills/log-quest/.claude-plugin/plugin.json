@@ -1,0 +1,9 @@
+{
+  "name": "log-quest",
+  "version": "1.0.0",
+  "description": "Log analysis skill for root cause investigation with evidence-driven methodology",
+  "author": {
+    "name": "murphy",
+    "email": "maohua.zh@gmail.com"
+  }
+}

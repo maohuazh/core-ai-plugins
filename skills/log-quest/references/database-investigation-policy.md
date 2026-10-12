@@ -4,6 +4,8 @@
 
 定义数据库查询的权限、只读要求、数据源选择和结果解释规则。数据库调查是验证数据层假设的重要手段，但必须严格遵守只读原则和安全约束。
 
+查询构造由 `scripts/_lib/db_plan.py` 实现，响应解析由 `scripts/_lib/db_ingest.py` 实现。
+
 ## 核心原则
 
 ### 1. 只读原则
@@ -85,24 +87,9 @@
 
 从 action 和 trace 日志中提取：
 - 业务键（如 `merchant_id`、`order_id`）
-- 实体类型（如 `ads_campaign_customers` 表）
+- 实体类型（如表名或集合名）
 - 时间范围
 - SQL 查询语句（如果有）
-
-示例：
-```json
-{
-  "business_keys": {
-    "merchant_id": "d5673e51-9e7b-4e64-957d-767b67df8db7"
-  },
-  "entity_type": "ads_campaign_customers",
-  "time_range": {
-    "start": "2026-07-09",
-    "end": "2026-10-09"
-  },
-  "sql_from_log": "SELECT COUNT(*) FROM ads_campaign_customers WHERE merchant_id = ? AND channel IN (?, ?)"
-}
-```
 
 ### 步骤 2：确定数据源
 
@@ -110,113 +97,27 @@
 2. 根据假设选择当前查询的 `datasource_id`
 3. 检查当前调用者对实际数据源的授权
 
-示例：
-```json
-{
-  "primary_datasource_id": "mysql-report-db",
-  "datasource_id": "mysql-report-db-replica",
-  "datasource_role": "replica",
-  "authorization_status": "granted"
-}
-```
-
 ### 步骤 3：设计查询
 
 设计只读查询，仅选择必要字段：
-
-**SQL 示例**：
-```sql
--- 检查表结构
-SHOW COLUMNS FROM ads_campaign_customers LIKE 'channel';
-
--- 查询业务数据
-SELECT id, merchant_id, status, created_at 
-FROM ads_campaign_customers 
-WHERE merchant_id = 'd5673e51-...' 
-  AND created_at >= '2026-07-09' 
-  AND created_at <= '2026-10-09'
-LIMIT 100;
-```
-
-**MongoDB 示例**：
-```javascript
-// 检查集合结构
-db.ads_campaign_customers.findOne({ merchant_id: "d5673e51-..." });
-
-// 查询业务数据
-db.ads_campaign_customers.find(
-  { 
-    merchant_id: "d5673e51-...",
-    created_at: { $gte: ISODate("2026-07-09"), $lte: ISODate("2026-10-09") }
-  },
-  { _id: 1, merchant_id: 1, status: 1, created_at: 1 }
-).limit(100);
-```
+- SQL：使用参数化查询，避免字符串拼接
+- MongoDB：使用结构化查询，避免 `$where` 等危险操作
 
 ### 步骤 4：执行查询
 
-记录查询执行信息：
-
-```json
-{
-  "query_id": "Q1",
-  "datasource_id": "mysql-report-db-replica",
-  "purpose": "检查 channel 列是否存在",
-  "hypothesis_id": "H-DATA-001",
-  "query_type": "sql",
-  "query_intent": "SHOW COLUMNS FROM ads_campaign_customers LIKE 'channel'",
-  "required_fields": ["Field", "Type"],
-  "safety_notes": ["只读查询", "仅查询表结构"]
-}
-```
+通过 `db_plan.py` 生成请求体，确保包含追踪字段（`source_log_id`、`correlation_log_ids`）。
 
 ### 步骤 5：检查结果
 
-检查查询状态和结果：
-
-```json
-{
-  "query_id": "Q1",
-  "status": "no_rows",
-  "row_count": 0,
-  "truncated": false,
-  "warnings": [],
-  "execution_time_ms": 15,
-  "evidence_id": "ev-sql-001",
-  "interpretation": "channel 列在 ads_campaign_customers 表中不存在"
-}
-```
+通过 `db_ingest.py` 解析响应，检查查询状态和结果。
 
 ### 步骤 6：交叉验证
 
-将数据库结果与日志时间线及业务规则交叉验证：
-
-1. 日志显示 SQL 查询引用了 `channel` 列
-2. 数据库查询确认 `channel` 列不存在
-3. 结论：SQL 查询引用了不存在的列，导致语法错误
+将数据库结果与日志时间线及业务规则交叉验证。
 
 ### 步骤 7：记录证据
 
-将查询结果标记为证据：
-
-```json
-{
-  "evidence_id": "ev-sql-001",
-  "evidence_type": "sql",
-  "source": "mysql-report-db-replica",
-  "document_id": "Q1",
-  "observed_at": "2026-10-10T11:25:00Z",
-  "queried_at": "2026-10-10T11:25:00Z",
-  "query_summary": "SHOW COLUMNS FROM ads_campaign_customers LIKE 'channel'",
-  "result_summary": "返回 0 行，channel 列不存在",
-  "row_count": 0,
-  "truncated": false,
-  "status": "no_rows",
-  "datasource_id": "mysql-report-db-replica",
-  "datasource_role": "replica",
-  "hypothesis_ids": ["H-DATA-001"]
-}
-```
+将查询结果标记为证据，记录查询意图、执行状态和结果解释。
 
 ## 查询状态处理
 
@@ -230,6 +131,10 @@ db.ads_campaign_customers.find(
 | `timeout` | 查询超时 | 缩小查询范围，优化查询条件 |
 | `unavailable` | 数据源不可用 | 尝试其他数据源，或标记为证据不足 |
 | `truncated` | 结果截断 | 说明结果不完整，降低置信度 |
+| `invalid` | 查询语法或策略错误 | 修正查询或调整策略 |
+| `failed` | 查询执行失败 | 检查错误原因，重试或调整 |
+
+状态归一化由 `scripts/_lib/contract.py` 的 `normalize_query_status()` 实现。
 
 ### 常见误判
 
@@ -342,6 +247,7 @@ db.ads_campaign_customers.find(
 2. **敏感数据脱敏**
    - 必须脱敏：密码、API密钥、Token、私钥等私有信息
    - 无需脱敏：业务键（merchant_id, order_id等）、用户联系方式（email, phone）
+   - 脱敏由 `scripts/_lib/redact.py` 实现
 
 3. **查询审计**
    - 记录所有查询的执行信息

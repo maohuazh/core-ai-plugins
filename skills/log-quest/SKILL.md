@@ -4,7 +4,12 @@ description:
   日志根因分析技能。基于证据驱动的方法，通过跨服务日志关联、假设验证和数据库只读查询，
   识别生产故障的根本原因。支持双索引架构（action + trace），生成包含根因分类、证据引用、
   置信度、反证和调查限制的 HTML 报告。
-disable: true
+allowed-tools:
+  - Bash(python3 skills/log-quest/scripts/logquest.py:*)
+  - Bash(python3 skills/log-quest/scripts/logquest.py *)
+  - Read(skills/log-quest/**)
+  - Write(skills/log-quest/**)
+  - Edit(skills/log-quest/**)
 ---
 
 # LogQuest 日志根因分析 Skill

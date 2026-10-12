@@ -18,6 +18,17 @@
         "email": "maohua.zh@gmail.com"
       },
       "homepage": "https://github.com/maohuazh/core-ai-plugins/tree/core-ai-harness/core-ai-harness"
+    },
+    {
+      "name": "log-quest",
+      "description": "Log analysis skill for root cause investigation",
+      "source": "./skills/log-quest",
+      "category": "coding",
+      "author": {
+        "name": "murphy",
+        "email": "maohua.zh@gmail.com"
+      },
+      "homepage": "https://github.com/maohuazh/core-ai-plugins/tree/core-ai-harness/skills/log-quest"
     }
   ]
 }

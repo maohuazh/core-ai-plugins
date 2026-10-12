@@ -4,49 +4,9 @@
 
 定义证据引用、置信度评估和假设验证规则，确保每条结论都有可追溯的证据支持。
 
-## 证据数据结构
+证据登记由 `scripts/_lib/run_dir.py` 的 `allocate_evidence()` 方法实现。
 
-```json
-{
-  "evidence_id": "ev-log-001",
-  "evidence_type": "log",
-  "source": "action-2026.10.10",
-  "document_id": "A1258818F02B8859C9E8",
-  "observed_at": "2026-10-10T11:17:18.704896811Z",
-  "queried_at": "2026-10-10T11:20:00Z",
-  "query_summary": "id:A1258818F02B8859C9E8",
-  "result_summary": "ERROR: Unknown column 'channel' in 'where clause'",
-  "row_count": 1,
-  "truncated": false,
-  "status": "completed",
-  "datasource_id": "es-dev-cluster-01",
-  "datasource_role": "primary",
-  "freshness_note": "日志索引延迟约 5 秒",
-  "hypothesis_ids": ["H-DATA-001"]
-}
-```
-
-### 字段说明
-
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| `evidence_id` | string | 证据唯一标识（如 ev-log-001, ev-sql-001） |
-| `evidence_type` | string | 证据类型：log / sql / mongo / metric / config |
-| `source` | string | 数据来源（索引名、数据库名等） |
-| `document_id` | string | 文档 ID 或查询 ID |
-| `observed_at` | datetime | 观察时间（日志时间戳） |
-| `queried_at` | datetime | 查询时间 |
-| `query_summary` | string | 查询条件摘要 |
-| `result_summary` | string | 结果摘要 |
-| `row_count` | integer | 返回行数 |
-| `truncated` | boolean | 是否截断 |
-| `status` | string | 查询状态：completed / no_rows / denied / timeout / unavailable / truncated |
-| `datasource_id` | string | 数据源 ID |
-| `datasource_role` | string | 数据源角色：primary / replica / cache |
-| `freshness_note` | string | 数据新鲜度说明 |
-| `hypothesis_ids` | string[] | 关联的假设 ID 列表 |
-
-### 证据类型
+## 证据类型
 
 | 类型 | 说明 | 示例 |
 |------|------|------|
@@ -60,7 +20,7 @@
 
 ### 1. 证据必须可追溯
 
-- 每条证据必须有唯一的 `evidence_id`
+- 每条证据必须有唯一的 `evidence_id`（格式：`ev-{kind}-{seq}`，如 `ev-log-001`）
 - 必须记录 `source` 和 `document_id`，便于回查
 - 必须记录 `observed_at` 和 `queried_at`，便于验证时效性
 
@@ -74,6 +34,10 @@
 | `timeout` | 查询超时 | ❌ 数据不存在（只是查询太慢） |
 | `unavailable` | 数据源不可用 | ❌ 数据不存在（只是数据源挂了） |
 | `truncated` | 结果截断 | ❌ 结果是完整的（只是部分返回） |
+| `invalid` | 查询无效 | ❌ 数据不存在（只是查询语法错误） |
+| `failed` | 查询失败 | ❌ 数据不存在（只是执行出错） |
+
+状态归一化由 `scripts/_lib/contract.py` 的 `normalize_query_status()` 实现。
 
 ### 3. 区分数据源角色
 
@@ -88,23 +52,11 @@
 - 考虑事务隔离（未提交的事务）
 - 考虑缓存失效（缓存数据可能过期）
 
+数据新鲜度由 `scripts/_lib/normalize.py` 的 `datasource_freshness()` 函数推断。
+
 ## 假设数据结构
 
-```json
-{
-  "hypothesis_id": "H-DATA-001",
-  "category": "data_error",
-  "statement": "SQL 查询引用了不存在的列 'channel'，导致语法错误",
-  "status": "supported",
-  "confidence": "high",
-  "supporting_evidence": ["ev-log-001", "ev-trace-001", "ev-sql-001"],
-  "counter_evidence": [],
-  "missing_evidence": [],
-  "next_action": "检查数据库 schema 确认 channel 列是否存在"
-}
-```
-
-### 字段说明
+假设由分析者判断，但必须符合以下结构：
 
 | 字段 | 类型 | 说明 |
 |------|------|------|
@@ -196,6 +148,7 @@
 
 - 结论中提到的每个事实都必须有对应的 `evidence_id`
 - 不得有无证据支持的结论
+- 证据引用由 `scripts/_lib/review.py` 的 `check_all_evidence_cited()` 检查
 
 ### 2. 区分事实和推断
 
@@ -212,32 +165,8 @@
 
 - 查询返回 0 行不等于数据不存在
 - 必须考虑查询条件、权限、延迟等因素
+- 由 `scripts/_lib/review.py` 的 `check_no_rows_not_treated_as_absence()` 检查
 
 ## 证据索引
 
-在报告中必须包含证据索引，便于追溯：
-
-```json
-{
-  "evidence_index": [
-    {
-      "evidence_id": "ev-log-001",
-      "type": "log",
-      "source": "action-2026.10.10",
-      "summary": "广告报表查询失败：Unknown column 'channel'"
-    },
-    {
-      "evidence_id": "ev-trace-001",
-      "type": "log",
-      "source": "trace-2026.10.10",
-      "summary": "SQL 查询：SELECT COUNT(*) FROM ads_campaign_customers WHERE channel IN (...)"
-    },
-    {
-      "evidence_id": "ev-sql-001",
-      "type": "sql",
-      "source": "mysql-report-db",
-      "summary": "SHOW COLUMNS FROM ads_campaign_customers LIKE 'channel' 返回 0 行"
-    }
-  ]
-}
-```
+在报告中必须包含证据索引，便于追溯。证据索引由 `scripts/_lib/render.py` 自动生成。

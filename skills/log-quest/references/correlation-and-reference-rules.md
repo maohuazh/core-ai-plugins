@@ -4,6 +4,8 @@
 
 定义 `correlation_id`、`ref_id` 和业务键的关联策略，用于构建跨服务事件时间线和调用链。
 
+具体的查询构造由 `scripts/_lib/es_query.py` 实现，字段类型由 `scripts/_lib/mapping.py` 管理。
+
 ## 核心关联字段
 
 ### 1. correlation_id（业务流关联）
@@ -14,23 +16,6 @@
 - 同一业务流中的所有请求共享相同的 `correlation_id`
 - 用于追踪跨服务的完整调用链
 - 在 action 索引中是数组类型（`keyword[]`）
-
-**查询策略**：
-```json
-GET /action-*/_search
-{
-  "query": {
-    "bool": {
-      "filter": [
-        { "term": { "correlation_id.keyword": "A1258818EADBFBE7C5BC" } },
-        { "range": { "@timestamp": { "gte": "...", "lte": "..." } } }
-      ]
-    }
-  },
-  "sort": [{ "@timestamp": "asc" }],
-  "size": 1000
-}
-```
 
 **约束**：
 - 限定时间窗（默认 ±30 分钟）
@@ -45,21 +30,6 @@ GET /action-*/_search
 - 指向触发当前请求的上游请求 ID
 - 用于构建调用链的父子关系
 - 在 action 索引中是数组类型（`keyword[]`）
-
-**查询策略**：
-```json
-// 查找上游请求
-GET /action-*/_search
-{
-  "query": {
-    "bool": {
-      "filter": [
-        { "term": { "id.keyword": "<ref_id>" } }
-      ]
-    }
-  }
-}
-```
 
 **约束**：
 - 使用 visited 集合防止循环引用
@@ -81,25 +51,9 @@ GET /action-*/_search
 - `context.user_id`：用户 ID
 - `context.task_id`：任务 ID
 
-**查询策略**：
-```json
-GET /action-*/_search
-{
-  "query": {
-    "bool": {
-      "filter": [
-        { "term": { "context.merchant_id.keyword": "d5673e51-..." } },
-        { "range": { "@timestamp": { "gte": "...", "lte": "..." } } }
-      ]
-    }
-  },
-  "size": 500
-}
-```
-
 **约束**：
-- 仅使用白名单字段路径
-- 必须使用 keyword 类型或 `.keyword` 子字段
+- 仅使用白名单字段路径（从 mapping 自动派生）
+- 必须使用 keyword 类型
 - 不得把任意用户字符串直接拼进查询表达式
 - 优先使用精确匹配
 
@@ -185,30 +139,7 @@ GET /action-*/_search
    - `recovery`：恢复事件
    - `unknown`：未知事件
 
-### 输出
-
-```json
-{
-  "timeline": [
-    {
-      "timestamp": "2026-10-10T11:17:18.704Z",
-      "service": "upstream-service",
-      "event": "发起请求",
-      "log_id": "A1258818EADBFBE7C5BC",
-      "evidence_id": "ev-log-002",
-      "event_kind": "normal"
-    },
-    {
-      "timestamp": "2026-10-10T11:17:18.704Z",
-      "service": "report-service",
-      "event": "广告报表查询失败",
-      "log_id": "A1258818F02B8859C9E8",
-      "evidence_id": "ev-log-001",
-      "event_kind": "failure"
-    }
-  ]
-}
-```
+时间线由 `scripts/_lib/es_response.py` 的 `build_timeline()` 函数构建。
 
 ## 重要规则
 
