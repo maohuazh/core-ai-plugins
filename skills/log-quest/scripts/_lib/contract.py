@@ -149,6 +149,37 @@ STAGE_STATUS = (
     "not_authorized",
 )
 
+#: The ten investigation phases, keyed exactly as failure-handling.md:337-347
+#: names them. Scripts own this map so stage status is recorded by the verb that
+#: did the work, never transcribed by hand from the transcript.
+PHASE_KEYS = (
+    "A_parse_initial_error",
+    "B_correlation_search",
+    "C_ref_trace",
+    "D_business_key_search",
+    "E_trace_detail",
+    "F_hypothesis",
+    "G_database_verification",
+    "H_synthesis",
+    "I_report_generation",
+    "J_final_review",
+)
+
+#: Which verb advances each phase. Used to derive `next` hints from the phases
+#: actually pending, rather than dumping a canned workflow script.
+PHASE_SUGGESTED_VERB: dict[str, str] = {
+    "A_parse_initial_error": "locate",
+    "B_correlation_search": "flow",
+    "C_ref_trace": "chain",
+    "D_business_key_search": "keys",
+    "E_trace_detail": "trace",
+    "F_hypothesis": "hypothesis",
+    "G_database_verification": "db",
+    "H_synthesis": "classify",
+    "I_report_generation": "render",
+    "J_final_review": "review",
+}
+
 #: Elasticsearch side. Distinct from QUERY_STATUS on purpose: partial shard
 #: failures and query timeouts are ES-specific failure modes.
 SEARCH_STATUS = ("not_started", "completed", "partial", "failed", "timeout")

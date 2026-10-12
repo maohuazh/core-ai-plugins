@@ -14,7 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "scripts"))
 
-from logquest import contract
+from _lib import contract
 
 
 class TestNormalizeQueryStatus(unittest.TestCase):

@@ -21,11 +21,15 @@
 
 ## 步骤 1 · 骨架
 
-- [ ] 1.1 `scripts/logquest.py` 唯一入口（薄路由）+ `--help` 自解释
-- [ ] 1.2 `scripts/logquest/envelope.py` 统一 JSON 信封 + 退出码契约
-- [ ] 1.3 `scripts/logquest/run_dir.py` run 目录 + `state.json` + evidence 幂等分配
-- [ ] 1.4 verbs：`init` / `status`
-- [ ] 1.5 `tests/test_envelope.py` / `test_run_dir.py`
+- [x] 1.1 `scripts/logquest.py` 唯一入口（薄路由）+ `--help` 自解释
+- [x] 1.2 `scripts/_lib/envelope.py` 统一 JSON 信封 + 退出码契约 + `VerbError`
+- [x] 1.3 `scripts/_lib/run_dir.py` run 目录 + `state.json` + evidence 幂等分配
+- [x] 1.4 `scripts/_lib/clock.py` 时钟注入（`LQ_NOW`）+ 调查 ID 生成
+- [x] 1.5 verbs：`init` / `status`
+- [x] 1.6 `tests/test_envelope.py` / `test_run_dir.py`（103 项测试全绿）
+
+注：包目录命名为 `_lib`（对齐 `core-ai-harness/hooks/_lib`），避免与入口
+`scripts/logquest.py` 同名互相遮蔽。
 
 ## 步骤 2 · 事实层
 

@@ -13,7 +13,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
-# Package directory: skills/log-quest/scripts/logquest/
+# This module must work both as an import and when a script is run directly, so
+# paths are derived from __file__ rather than from a package-relative import.
+# Named _lib to mirror core-ai-harness/hooks/_lib, and to keep the top-level
+# entry point (scripts/logquest.py) from shadowing a same-named package.
+
+# Package directory: skills/log-quest/scripts/_lib/
 PACKAGE_DIR = Path(__file__).resolve().parent
 
 # Scripts directory: skills/log-quest/scripts/
