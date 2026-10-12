@@ -1,5 +1,5 @@
 {
-  "investigation_id": "INV-2026-10-10-001",
+  "investigation_id": "inv-20261010-001",
   "status": "completed",
   "problem_summary": "广告报表接口返回 500 错误，用户无法查看广告投放效果数据",
   "scope": {
@@ -107,7 +107,7 @@
       "purpose": "验证 ads_campaign_customers 表中是否存在 channel 列",
       "hypothesis_id": "H-DATA-001",
       "query_type": "sql",
-      "query_intent": "SHOW COLUMNS FROM ads_campaign_customers LIKE 'channel'",
+      "query": "SHOW COLUMNS FROM ads_campaign_customers LIKE 'channel'",
       "required_fields": ["Field", "Type"],
       "safety_notes": ["只读查询", "仅查询表结构"],
       "status": "no_rows",
@@ -122,7 +122,7 @@
       "purpose": "获取 ads_campaign_customers 表的完整列列表",
       "hypothesis_id": "H-DATA-001",
       "query_type": "sql",
-      "query_intent": "SHOW COLUMNS FROM ads_campaign_customers",
+      "query": "SHOW COLUMNS FROM ads_campaign_customers",
       "required_fields": ["Field", "Type"],
       "safety_notes": ["只读查询", "仅查询表结构"],
       "status": "completed",

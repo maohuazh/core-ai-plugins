@@ -49,9 +49,23 @@
       "description": "根因结论",
       "required": ["category", "statement", "confidence", "confidence_reason", "evidence_ids"],
       "properties": {
-        "category": { "type": "string" },
+        "category": {
+          "type": "string",
+          "enum": [
+            "data_error",
+            "logic_error",
+            "flow_error",
+            "network_error",
+            "resource_error",
+            "config_permission_error",
+            "unknown"
+          ]
+        },
         "statement": { "type": "string" },
-        "confidence": { "type": "string" },
+        "confidence": {
+          "type": "string",
+          "enum": ["high", "medium", "low", "unknown"]
+        },
         "confidence_reason": { "type": "string" },
         "evidence_ids": {
           "type": "array",
@@ -70,7 +84,10 @@
           "service": { "type": "string" },
           "event": { "type": "string" },
           "log_id": { "type": "string" },
-          "event_kind": { "type": "string" }
+          "event_kind": {
+            "type": "string",
+            "enum": ["normal", "warning", "failure", "retry", "recovery", "unknown"]
+          }
         }
       }
     },
@@ -119,10 +136,26 @@
           "evidence_id": { "type": "string" },
           "query_id": { "type": "string" },
           "datasource_id": { "type": "string" },
-          "datasource_role": { "type": "string" },
+          "datasource_role": {
+            "type": "string",
+            "description": "primary / replica / cache；replica 用于推导数据新鲜度",
+            "enum": ["primary", "replica", "cache"]
+          },
           "purpose": { "type": "string" },
           "query": { "type": "string" },
-          "status": { "type": "string" },
+          "status": {
+            "type": "string",
+            "enum": [
+              "completed",
+              "no_rows",
+              "denied",
+              "timeout",
+              "unavailable",
+              "truncated",
+              "invalid",
+              "failed"
+            ]
+          },
           "row_count": { "type": "integer" },
           "execution_time_ms": { "type": "integer" },
           "interpretation": { "type": "string" }
@@ -165,8 +198,25 @@
           "type": "array",
           "items": { "type": "string" }
         },
-        "log_search_status": { "type": "string" },
-        "database_query_status": { "type": "string" },
+        "log_search_status": {
+          "type": "string",
+          "description": "ES 侧检索汇总状态",
+          "enum": ["not_started", "completed", "partial", "failed", "timeout"]
+        },
+        "database_query_status": {
+          "type": "string",
+          "description": "数据库查询汇总状态（由 rollup_query_status 归并）",
+          "enum": [
+            "not_started",
+            "completed",
+            "partial",
+            "failed",
+            "denied",
+            "timeout",
+            "unavailable",
+            "invalid"
+          ]
+        },
         "partial_results": { "type": "boolean" },
         "limitations": {
           "type": "array",
@@ -182,7 +232,10 @@
         "required": ["evidence_id", "type", "source", "summary"],
         "properties": {
           "evidence_id": { "type": "string" },
-          "type": { "type": "string" },
+          "type": {
+            "type": "string",
+            "enum": ["log", "sql", "mongo", "metric", "config"]
+          },
           "source": { "type": "string" },
           "summary": { "type": "string" }
         }

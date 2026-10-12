@@ -18,8 +18,8 @@
   "properties": {
     "investigation_id": {
       "type": "string",
-      "description": "调查唯一标识",
-      "pattern": "^INV-[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{3}$"
+      "description": "调查唯一标识（写入服务端 query_audit，格式随服务端生态）",
+      "pattern": "^inv-\\d{8}-\\d{3}$"
     },
     "status": {
       "type": "string",
@@ -141,11 +141,26 @@
         "required": ["hypothesis_id", "category", "statement", "status", "confidence"],
         "properties": {
           "hypothesis_id": { "type": "string" },
-          "category": { "type": "string" },
+          "category": {
+            "type": "string",
+            "enum": [
+              "data_error",
+              "logic_error",
+              "flow_error",
+              "network_error",
+              "resource_error",
+              "config_permission_error",
+              "unknown"
+            ]
+          },
           "statement": { "type": "string" },
           "status": {
             "type": "string",
             "enum": ["proposed", "testing", "supported", "rejected", "inconclusive"]
+          },
+          "source_log_id": {
+            "type": "string",
+            "description": "直接触发该假设的日志 ID（服务端 source_log_id 必填，由这里派生）"
           },
           "confidence": {
             "type": "string",
@@ -179,12 +194,26 @@
           "hypothesis_id": { "type": "string" },
           "query_type": {
             "type": "string",
-            "enum": ["sql", "mongodb_aggregate"]
+            "description": "服务端实际赋值：sql / mongo_find / mongo_aggregate",
+            "enum": ["sql", "mongo_find", "mongo_aggregate"]
           },
-          "query_intent": { "type": "string" },
+          "query": {
+            "type": "string",
+            "description": "本次实际执行的查询文本；服务端响应不含 query_summary，故由技能侧记录"
+          },
           "status": {
             "type": "string",
-            "enum": ["completed", "partial", "failed", "denied", "invalid", "timeout", "truncated", "no_rows"]
+            "description": "单次查询状态，取自服务端 QueryResponse 常量",
+            "enum": [
+              "completed",
+              "no_rows",
+              "denied",
+              "timeout",
+              "unavailable",
+              "truncated",
+              "invalid",
+              "failed"
+            ]
           },
           "row_count": { "type": "integer" },
           "truncated": { "type": "boolean" },
@@ -233,11 +262,22 @@
       "properties": {
         "log_search_status": {
           "type": "string",
-          "enum": ["completed", "partial", "failed", "timeout"]
+          "description": "ES 侧检索汇总状态",
+          "enum": ["not_started", "completed", "partial", "failed", "timeout"]
         },
         "database_query_status": {
           "type": "string",
-          "enum": ["completed", "partial", "failed", "denied", "not_started", "timeout"]
+          "description": "数据库查询汇总状态（由 rollup_query_status 从单次查询状态归并）",
+          "enum": [
+            "not_started",
+            "completed",
+            "partial",
+            "failed",
+            "denied",
+            "timeout",
+            "unavailable",
+            "invalid"
+          ]
         },
         "partial_results": { "type": "boolean" },
         "limitations": {
