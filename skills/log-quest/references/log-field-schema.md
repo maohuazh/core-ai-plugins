@@ -388,6 +388,6 @@ GET /action-*/_search
    - 避免多次单独查询，提高性能
 
 5. **敏感字段脱敏**
-   - merchant_id 等业务键在报告中需要脱敏
-   - SQL 参数中的敏感数据需要屏蔽
-   - 请求头中的认证信息需要移除
+   - 必须脱敏：密码、API密钥、Token、私钥等私有信息
+   - 无需脱敏：业务键（merchant_id, order_id等）、用户联系方式（email, phone）
+   - 请求头中的认证信息（Authorization等）需要移除

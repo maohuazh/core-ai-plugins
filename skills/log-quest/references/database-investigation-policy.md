@@ -340,8 +340,8 @@ db.ads_campaign_customers.find(
    - 不得拼接用户输入到 SQL 语句中
 
 2. **敏感数据脱敏**
-   - 不在报告中输出密码、令牌等敏感字段
-   - 对个人身份信息（PII）进行脱敏
+   - 必须脱敏：密码、API密钥、Token、私钥等私有信息
+   - 无需脱敏：业务键（merchant_id, order_id等）、用户联系方式（email, phone）
 
 3. **查询审计**
    - 记录所有查询的执行信息
