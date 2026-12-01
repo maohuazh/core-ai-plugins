@@ -34,7 +34,7 @@ Check all Java files in a directory:
 1. Validates that specified files exist and are Java files
 2. Runs all enabled gates on the specified files
 3. Displays findings grouped by severity
-4. Exits with code 1 if any ERROR findings, 0 otherwise
+4. Returns 1 for ERROR findings, 2 for execution failure/required dependency missing, and 0 otherwise; empty/skipped checks are not passed
 
 ## Output Format
 
@@ -55,3 +55,7 @@ Summary: 1 error, 1 warning
 ## Integration
 
 This command uses the same gate runner as the PostToolUse hook.
+
+Run the actual `hooks/_lib/gate_runner.py --scope files --files "comma-separated-list" --json` using the expanded plugin absolute path. Explicit commands run all enabled gates; PostToolUse runs only quick AST/security gates. Expand requested globs to real paths before invoking; include --session-id when known from SessionStart to sync reminders. See [result semantics](../docs/gate-results.md).
+
+Requested files/options: $ARGUMENTS

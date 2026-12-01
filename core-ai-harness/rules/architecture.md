@@ -10,17 +10,20 @@ category: architecture
 
 ### ✅ Allowed Direction
 ```
-Controller → Service → Repository
+Controller / WebServiceImpl → Service → Repository or framework persistence API
 ```
 
 ### ❌ Forbidden Dependencies
-- Controller directly accessing Repository
+- Controller / WebServiceImpl directly accessing Repository or database APIs
 - Service accessing Controller
 - Repository accessing Service or Controller
 
 ## Package Structure
 
-### Standard Layout
+### Example Layout
+
+Use the target project's existing packages and framework conventions. This is
+an example, not a requirement to create every layer in every project.
 ```
 src/main/java/com/example/
 ├── controller/     # HTTP endpoints
@@ -32,9 +35,15 @@ src/main/java/com/example/
 
 ### Naming Conventions
 - Controllers: `*Controller`
-- Services: `*Service` (interface) + `*ServiceImpl`
+- Services: `*Service`; add an interface/`*ServiceImpl` only for a current responsibility or project convention
 - Repositories: `*Repository`
 - Entities: Domain model classes
+
+Do not add a repository interface only for hypothetical data-source switching.
+FBR/core-ng Services may inject `MongoCollection<T>` directly when that is the
+project convention. This does not permit WebServiceImpl to bypass the Service.
+FBR DTO/module details are in `fbr-java-boundaries.md`; general data-flow rules
+are in `implementation-discipline.md` (sibling rule files).
 
 ## Dependency Injection
 

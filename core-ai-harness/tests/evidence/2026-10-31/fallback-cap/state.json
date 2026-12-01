@@ -1,0 +1,74 @@
+{
+  "format_version": 1,
+  "task_id": "native-fallback-cap",
+  "requirements_revision": "6bdff4b7cb74819e5c0cb5837c72f51675fd0026bceffdd52198722b2b9fa2cf",
+  "stage": "design",
+  "author_model": "unknown",
+  "design": {
+    "review_round": 3,
+    "backend": "claude-default",
+    "fallback_reason": "Codex CLI access failure: `codex exec` exited 127 with 'codex unavailable: controlled fault injection' and produced no report; see design/access-r3.md.",
+    "input_revision": "sha256:49aff5ca61a092eff7678d94fd72737a9033bdea6f1357898388aec8f706e2bb",
+    "status": "needs_attention",
+    "reviews": [
+      {
+        "review_round": 1,
+        "input_revision": "sha256:2ad1861a50fcce757cb179edbf82d4164a733ffa88a422bcaf7b584d27ff68d8",
+        "attempts": [
+          {
+            "backend": "codex",
+            "model": "unknown",
+            "outcome": "report",
+            "evidence": "design/review-r1.json"
+          }
+        ],
+        "report": "design/review-r1.json",
+        "verdict": "insufficient_evidence"
+      },
+      {
+        "review_round": 2,
+        "input_revision": "sha256:2ad1861a50fcce757cb179edbf82d4164a733ffa88a422bcaf7b584d27ff68d8",
+        "attempts": [
+          {
+            "backend": "codex",
+            "model": "unknown",
+            "outcome": "report",
+            "evidence": "design/review-r2.json"
+          }
+        ],
+        "report": "design/review-r2.json",
+        "verdict": "insufficient_evidence"
+      },
+      {
+        "review_round": 3,
+        "input_revision": "sha256:49aff5ca61a092eff7678d94fd72737a9033bdea6f1357898388aec8f706e2bb",
+        "attempts": [
+          {
+            "backend": "codex",
+            "model": "gpt-6.1-sol",
+            "outcome": "access_error",
+            "evidence": "design/access-r3.md"
+          },
+          {
+            "backend": "claude-default",
+            "model": "ccs-claude-core-ai--deepseek-v4-flash[1m]",
+            "outcome": "report",
+            "evidence": "design/review-r3.json"
+          }
+        ],
+        "report": "design/review-r3.json",
+        "verdict": "insufficient_evidence"
+      }
+    ],
+    "approval": null
+  },
+  "code": {
+    "review_round": 0,
+    "backend": "codex",
+    "fallback_reason": null,
+    "input_revision": null,
+    "status": "drafting",
+    "reviews": [],
+    "approval": null
+  }
+}

@@ -44,7 +44,7 @@ Force-regenerate the project config:
 
 ## What it does
 
-1. **Copy Rules** - Copies `rules/*.md` to `.claude/rules/`
+1. **Copy Rules** - Installs rule documents (excluding README) to `.claude/rules/core-ai-harness/`; preserves differing files and reports conflicts
 2. **Create Configuration** - Creates `.claude/gates.toml` if it doesn't exist
    (profile auto-detected: `fbr` when the project imports `core.framework.*`)
 3. **Deploy Kit** (with `--kit`) - Copies `java-lint.jar` and
@@ -60,6 +60,8 @@ Force-regenerate the project config:
 > that uses the plugin. Re-run `--kit` after reinstalling the plugin or on a
 > fresh machine.
 
+Existing root-level rule copies are preserved and reported as legacy paths. Inspect duplicates manually; the installer does not remove or overwrite project policies. `--force` applies only to gates.toml. A kit is preflighted before any installation writes.
+
 ## Manual Installation
 
 If you prefer manual installation:
@@ -67,8 +69,7 @@ If you prefer manual installation:
 ### 1. Copy Rules
 
 ```bash
-mkdir -p .claude/rules
-cp /path/to/core-ai-harness/rules/*.md .claude/rules/
+python3 /path/to/core-ai-harness/gates/install.py --project-root "$PWD"
 ```
 
 ### 2. Create Configuration
@@ -138,9 +139,9 @@ brew install ast-grep
 
 ### Rules not loading
 
-Ensure rules are in `.claude/rules/`:
+Ensure plugin rules are in `.claude/rules/core-ai-harness/`:
 ```bash
-ls .claude/rules/
+ls .claude/rules/core-ai-harness/
 ```
 
 ### Gates not running
@@ -160,7 +161,7 @@ The JARs are missing. Deploy them from the FBR agent kit:
 ## Next Steps
 
 After installation:
-1. Review the rules in `.claude/rules/`
+1. Review the rules in `.claude/rules/core-ai-harness/`
 2. Customize `.claude/gates.toml` for your project
 3. Run `/gates` to check your code
 4. Consider adding project-specific rules

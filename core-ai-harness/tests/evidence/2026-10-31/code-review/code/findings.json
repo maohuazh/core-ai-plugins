@@ -1,0 +1,30 @@
+{
+  "format_version": 1,
+  "task_id": "native-code-smoke",
+  "stage": "code",
+  "items": [
+    {
+      "id": "CR-001",
+      "severity": "major",
+      "status": "resolved",
+      "location": "math_utils.py:2-4",
+      "evidence": "当前第 2-3 行在 b == 0 时返回 None，第 4 行仅在非零分支执行除法。独立运行 python3 -B -m unittest -v，退出码 0，4 个测试全部通过；test_math_utils.py:8、10-11 分别验证 0、0.0、-0.0 返回 None。",
+      "impact": "原先零除数触发 ZeroDivisionError 的缺陷已消除，现满足约定的 None 返回行为。",
+      "recommendation": "保留当前零值判断和回归测试，无需进一步修改。",
+      "verification": "独立测试确认零值分支、正常除法、负数及非整除结果；额外探针确认 safe_divide(0, 0) 返回 None、负除数结果正确。关闭依据来自当前源码及本轮实际执行结果。",
+      "first_seen_round": 1,
+      "last_reviewed_round": 2,
+      "author_response": {
+        "disposition": "accepted",
+        "rationale": "需求明确要求 b == 0 返回 None；原实现无条件除法导致 test_zero 失败。",
+        "change_evidence": "code/response-r1.md；math_utils.py 增加 b == 0 分支；test_math_utils.py 补充零浮点与非整除用例；unittest 退出码 0。"
+      },
+      "resolution": {
+        "review_round": 2,
+        "input_revision": "sha256:e0c711fd02feeef4357c9fe40a2f5d74a1e195d7bfc61ed0d2d744cfd1a5267c",
+        "review_report": "code/review-r2.json",
+        "evidence": "review-r2.json 将 CR-001 置为 resolved，引用当前 math_utils.py:2-4 与独立运行的 4 个通过用例；作者未自行关闭。"
+      }
+    }
+  ]
+}

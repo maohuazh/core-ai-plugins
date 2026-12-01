@@ -63,8 +63,22 @@ class TestDiffParser(unittest.TestCase):
         (self.repo / "NewFile.java").write_text("class NewFile {}\n")
 
         files = get_changed_file_paths(self.repo)
-        # git diff (unstaged) does not include untracked files by default
-        self.assertNotIn("NewFile.java", files)
+        self.assertIn("NewFile.java", files)
+
+    def test_changed_unions_staged_unstaged_untracked_and_handles_names(self):
+        (self.repo / "Main.java").write_text("class Main { int staged; }\n")
+        git(self.repo, "add", "Main.java")
+        (self.repo / "新增 文件.java").write_text("class New {}\n")
+        (self.repo / "Deleted.java").write_text("class Deleted {}\n")
+        git(self.repo, "add", "Deleted.java")
+        (self.repo / "Deleted.java").unlink()
+        self.assertEqual(get_changed_file_paths(self.repo), ["Main.java", "新增 文件.java"])
+        self.assertEqual(get_changed_file_paths(self.repo, mode="unstaged"), [])
+
+    def test_non_repository_is_not_a_clean_diff(self):
+        with tempfile.TemporaryDirectory() as empty:
+            with self.assertRaises(RuntimeError):
+                get_changed_file_paths(empty)
 
     def test_staged_changes(self):
         """Test detection of staged file."""

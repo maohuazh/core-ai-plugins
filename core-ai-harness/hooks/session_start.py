@@ -28,14 +28,24 @@ from _lib.rule_loader import get_rules_summary, load_rules_metadata
 
 def main():
     """Entry point for SessionStart hook."""
-    # Get current working directory (where Claude was started)
-    cwd = Path.cwd()
+    try:
+        hook_input = json.loads(sys.stdin.read())
+    except (ValueError, EOFError):
+        hook_input = {}
+    cwd = Path(hook_input.get("cwd") or Path.cwd()).resolve()
 
     # Detect project type
     project_info = detect_project(cwd)
 
     # Load configuration
-    config = load_config()
+    try:
+        config = load_config(project_root=cwd)
+    except ValueError as exc:
+        print(json.dumps({"hookSpecificOutput": {
+            "hookEventName": "SessionStart",
+            "additionalContext": f"Gate configuration invalid; checks incomplete: {exc}. Fix configuration before claiming passed.",
+        }}))
+        sys.exit(0)
 
     # Get active profile (from [profile].active in config.toml)
     profile = get_active_profile(config)
@@ -50,6 +60,8 @@ def main():
         f"**Project Type:** {project_info.type}",
         f"**Build Tool:** {project_info.build_tool}",
         f"**Active Profile:** {profile}",
+        f"**Gate session_id:** {hook_input.get('session_id', 'unknown')}",
+        "Pass this ID as --session-id when manually rerunning gates to sync this session's reminders.",
         "",
         "### Enabled Gates",
     ]
@@ -68,16 +80,31 @@ def main():
         "",
         get_rules_summary(rules),
         "",
+        f"Read before design/implementation/review: {PLUGIN_ROOT / 'rules' / 'implementation-discipline.md'}",
+        f"For FBR/core-ng projects only, also read: {PLUGIN_ROOT / 'rules' / 'fbr-java-boundaries.md'}",
+        "",
         "### Quick Start",
         "",
         "- Run `/gates` to manually check your code",
         "- Run `/gate-fixer` to automatically fix gate violations",
         "- PostToolUse hook automatically checks Java files after editing",
+        "",
+        "### Cross-model Review Workflow",
+        "",
+        "- `/core-ai-harness:develop`: design -> review/revise -> human design approval -> implement/test -> code review/fix -> human code approval",
+        "- `/core-ai-harness:design-review` and `/core-ai-harness:code-review`: standalone review; modify only when authorized",
+        "- Design and code each allow at most 3 reviews total (initial + up to 2 re-reviews); resume saved counters, never reset on fixes or fallback",
+        "- Prefer Codex CLI / gpt-6.1-sol; access failure uses the native review-fallback agent with the configured default model, then stays on fallback for that stage",
+        "- Persist reports, input revisions and findings; model readiness is not human approval; disclose fallback/same-model review",
+        f"- Read the shared protocol before starting: {PLUGIN_ROOT / 'references' / 'cross-review.md'}",
     ])
 
     # Output as JSON with additionalContext for Claude Code hook system
     output = {
-        "additionalContext": "\n".join(context_parts)
+        "hookSpecificOutput": {
+            "hookEventName": "SessionStart",
+            "additionalContext": "\n".join(context_parts),
+        }
     }
     print(json.dumps(output))
 

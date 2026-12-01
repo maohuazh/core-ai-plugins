@@ -54,10 +54,7 @@ EMPTY_CATCH_RE = re.compile(
 def scan_file(file_path: Path) -> list[dict]:
     """Scan a single file and return findings as dicts."""
     findings = []
-    try:
-        content = file_path.read_text(encoding="utf-8", errors="replace")
-    except Exception:
-        return findings
+    content = file_path.read_text(encoding="utf-8", errors="replace")
 
     lines = content.splitlines()
 
@@ -156,4 +153,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except OSError as exc:
+        print(f"Security scan incomplete: {exc}", file=sys.stderr)
+        sys.exit(2)

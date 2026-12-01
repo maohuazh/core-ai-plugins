@@ -18,6 +18,11 @@ import tomllib
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
+# Support both the documented absolute-file CLI and python -m _lib.gate_runner.
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    __package__ = "_lib"
+
 # Sentinel value to distinguish "not checked" from "confirmed not found"
 _AST_GREP_NOT_CHECKED = object()
 
@@ -63,9 +68,8 @@ def load_config(config_path: Path | None = None, project_root: Path | None = Non
         try:
             with open(config_path, "rb") as f:
                 base_config = tomllib.load(f)
-        except Exception as e:
-            debug_log(f"Failed to load config: {e}")
-            return {}
+        except (OSError, tomllib.TOMLDecodeError) as e:
+            raise ValueError(f"Invalid gate configuration {config_path}: {e}") from e
 
     # Merge with project-level overrides from .claude/gates.toml
     try:
@@ -74,8 +78,8 @@ def load_config(config_path: Path | None = None, project_root: Path | None = Non
         if project_overrides:
             debug_log(f"Merged project overrides: {list(project_overrides.keys())}")
             return merge_config_with_overrides(base_config, project_overrides)
-    except Exception as e:
-        debug_log(f"Failed to load/merge project overrides: {e}")
+    except (OSError, tomllib.TOMLDecodeError) as e:
+        raise ValueError(f"Invalid project gate configuration: {e}") from e
 
     return base_config
 
@@ -134,7 +138,7 @@ def get_enabled_gates(config: dict, profile: str = "default") -> list[str]:
 
 
 def filter_excluded_files(
-    files: list[str], config: dict
+    files: list[str], config: dict, project_root: Path | None = None,
 ) -> list[str]:
     """
     Filter out files matching the [exclude].paths globs from config.
@@ -154,8 +158,19 @@ def filter_excluded_files(
 
     filtered = []
     for f in files:
-        norm = f.replace("\\", "/")
-        excluded = any(fnmatch.fnmatch(norm, pat) for pat in exclude_patterns)
+        path = Path(f)
+        if path.is_absolute():
+            try:
+                path = path.resolve().relative_to((project_root or Path.cwd()).resolve())
+            except ValueError:
+                pass
+        norm = path.as_posix()
+        # A leading **/ also matches zero directories (e.g. root build/).
+        excluded = any(
+            fnmatch.fnmatch(norm, pat)
+            or (pat.startswith("**/") and fnmatch.fnmatch(norm, pat[3:]))
+            for pat in exclude_patterns
+        )
         if not excluded:
             filtered.append(f)
 
@@ -260,7 +275,7 @@ def run_ast_grep(
     findings = []
 
     if not files:
-        return findings, "ok"
+        return findings, "not_run"
 
     # Check if ast-grep is available
     ast_grep_cmd = _find_ast_grep()
@@ -301,16 +316,16 @@ def run_ast_grep(
         )
     except subprocess.TimeoutExpired:
         debug_log("ast-grep timed out")
-        return findings, "error"
+        return [_execution_failure("ast-grep", "Scanner timed out")], "error"
     except Exception as e:
         debug_log(f"ast-grep failed: {e}")
-        return findings, "error"
+        return [_execution_failure("ast-grep", str(e))], "error"
 
     # Parse JSON output
     # ast-grep exit codes: 0 = no issues, 1 = issues found (not an error)
     if result.returncode not in (0, 1):
         debug_log(f"ast-grep exited with {result.returncode}: {result.stderr}")
-        return findings, "error"
+        return [_execution_failure("ast-grep", f"Exit {result.returncode}: {result.stderr}")], "error"
 
     try:
         # ast-grep --json outputs an array of matches
@@ -318,7 +333,10 @@ def run_ast_grep(
         matches = json.loads(result.stdout)
     except json.JSONDecodeError:
         debug_log(f"Failed to parse ast-grep output: {result.stdout[:200]}")
-        return findings, "error"
+        return [_execution_failure("ast-grep", "Invalid JSON from scanner")], "error"
+
+    if not isinstance(matches, list) or any(not isinstance(m, dict) for m in matches):
+        return [_execution_failure("ast-grep", "Expected an array of findings")], "error"
 
     # Convert to Finding objects
     for match in matches:
@@ -359,7 +377,7 @@ def run_ast_grep(
             findings.append(finding)
         except Exception as e:
             debug_log(f"Failed to parse match: {e}")
-            continue
+            return findings + [_execution_failure("ast-grep", "Invalid finding in scanner output")], "error"
 
     return findings, "ok"
 
@@ -383,7 +401,7 @@ def run_security_scan(
     findings = []
 
     if not files:
-        return findings, "ok"
+        return findings, "not_run"
 
     scanner = GATES_DIR / "security" / "pattern_scanner.py"
     if not scanner.exists():
@@ -411,16 +429,22 @@ def run_security_scan(
         )
     except subprocess.TimeoutExpired:
         debug_log("security scan timed out")
-        return findings, "error"
+        return [_execution_failure("security", "Scanner timed out")], "error"
     except Exception as e:
         debug_log(f"security scan failed: {e}")
-        return findings, "error"
+        return [_execution_failure("security", str(e))], "error"
+
+    if result.returncode not in (0, 1):
+        return [_execution_failure("security", f"Exit {result.returncode}: {result.stderr}")], "error"
 
     try:
         data = json.loads(result.stdout)
     except json.JSONDecodeError:
         debug_log(f"Failed to parse security scan output: {result.stdout[:200]}")
-        return findings, "error"
+        return [_execution_failure("security", "Invalid JSON from scanner")], "error"
+
+    if not isinstance(data, list):
+        return [_execution_failure("security", "Expected an array of findings")], "error"
 
     for item in data:
         try:
@@ -429,7 +453,7 @@ def run_security_scan(
             findings.append(finding)
         except Exception as e:
             debug_log(f"Failed to parse security finding: {e}")
-            continue
+            return findings + [_execution_failure("security", "Invalid finding in scanner output")], "error"
 
     return findings, "ok"
 
@@ -494,26 +518,56 @@ def run_external_gate(
             capture_output=True,
             text=True,
             timeout=120,
+            cwd=project_root,
         )
     except subprocess.TimeoutExpired:
         debug_log(f"{gate_name} gate timed out")
-        return findings, "error"
+        return [_execution_failure(gate_name, "Gate timed out")], "error"
     except Exception as e:
         debug_log(f"{gate_name} gate failed: {e}")
-        return findings, "error"
+        return [_execution_failure(gate_name, str(e))], "error"
 
     # Exit 2 = prerequisites missing (script's own check)
     if result.returncode == 2:
         return findings, "skipped"
 
     # Parse output: try file:line: message form
-    parsed = _parse_external_findings(result.stdout, project_root, gate_name)
+    output = result.stdout + "\n" + result.stderr
+    parsed = _parse_external_findings(output, project_root, gate_name)
     findings.extend(parsed)
 
     if result.returncode not in (0, 1):
-        return findings, "error"
+        return findings + [_execution_failure(gate_name, f"Exit {result.returncode}: {output}")], "error"
+
+    if result.returncode == 1 and (gate_name == "build" or not findings):
+        findings.append(Finding(
+            rule_id="gate-failed", gate=gate_name, file="", line=0,
+            severity="ERROR", message=f"{gate_name} exited 1: {output.strip()[-2000:]}",
+        ))
 
     return findings, "ok"
+
+
+def _execution_failure(gate: str, message: str) -> Finding:
+    return Finding(rule_id="gate-execution-failed", gate=gate, file="", line=0,
+                   severity="ERROR", message=message.strip()[-2000:])
+
+
+def gate_exit_code(findings: list[Finding], statuses: dict[str, str]) -> int:
+    """Infrastructure failure takes precedence over code violations."""
+    if "error" in statuses.values() or any(f.rule_id == "gate-required-unavailable" for f in findings):
+        return 2
+    return 1 if any(f.severity == "ERROR" for f in findings) else 0
+
+
+def gate_result(findings: list[Finding], statuses: dict[str, str]) -> str:
+    if gate_exit_code(findings, statuses) == 2:
+        return "incomplete"
+    if gate_exit_code(findings, statuses) == 1:
+        return "failed"
+    if not statuses or any(status != "ok" for status in statuses.values()):
+        return "incomplete"
+    return "passed"
 
 
 def _parse_external_findings(
@@ -608,33 +662,50 @@ def _find_ast_grep() -> str | None:
 
 
 def run_gates(
-    scope: Literal["files", "changed", "all"],
+    scope: Literal["files", "changed", "unstaged", "staged", "all"],
     files: list[str] | None = None,
     project_root: Path | None = None,
     profile: str | None = None,
+    gate_names: list[str] | None = None,
+    session_id: str | None = None,
 ) -> tuple[list[Finding], dict[str, str]]:
     """
     Run all enabled gates.
 
     Args:
-        scope: "files" (specific list), "changed" (git diff), or "all" (all Java files).
+        scope: explicit files, changed union, staged/unstaged paths, or all Java files.
         files: List of files (required if scope="files").
         project_root: Project root directory. Defaults to CWD.
         profile: Config profile ("default" or "fbr"). Defaults to config's active profile.
 
     Returns:
-        (findings, gate_statuses) where gate_statuses maps gate name to "ok"/"skipped"/"error".
+        (findings, gate_statuses): ok means the checker completed; skipped/error/not_run are incomplete.
     """
-    if project_root is None:
-        project_root = Path.cwd()
-
-    config = load_config(project_root=project_root)
+    project_root = Path(project_root or Path.cwd()).resolve()
+    if not project_root.is_dir():
+        return [_execution_failure("scope", f"Project root does not exist: {project_root}")], {"scope": "error"}
+    try:
+        config = load_config(project_root=project_root)
+    except ValueError as exc:
+        findings, statuses = [_execution_failure("config", str(exc))], {"config": "error"}
+        if session_id:
+            from .session_state import update_gate_state
+            update_gate_state(session_id, project_root, [], findings, statuses, {})
+        return findings, statuses
 
     # Resolve profile: explicit arg wins, else config's active profile
     if profile is None:
         profile = get_active_profile(config)
+    if profile not in ("default", "fbr"):
+        findings, statuses = [_execution_failure("config", f"Unknown profile: {profile}")], {"config": "error"}
+        if session_id:
+            from .session_state import update_gate_state
+            update_gate_state(session_id, project_root, [], findings, statuses, config)
+        return findings, statuses
 
     enabled_gates = get_enabled_gates(config, profile)
+    if gate_names is not None:
+        enabled_gates = [gate for gate in enabled_gates if gate in gate_names]
 
     debug_log(f"Enabled gates: {enabled_gates}")
     debug_log(f"Scope: {scope}, Profile: {profile}")
@@ -643,9 +714,16 @@ def run_gates(
     if scope == "files":
         if not files:
             return [], {}
-        files_to_scan = files
-    elif scope == "changed":
-        files_to_scan = get_changed_file_paths(project_root, mode="unstaged")
+        files_to_scan = [f for f in files if Path(f).suffix == ".java"]
+    elif scope in ("changed", "unstaged", "staged"):
+        try:
+            files_to_scan = get_changed_file_paths(project_root, mode=scope)
+        except RuntimeError as exc:
+            findings, statuses = [_execution_failure("scope", str(exc))], {"scope": "error"}
+            if session_id:
+                from .session_state import update_gate_state
+                update_gate_state(session_id, project_root, [], findings, statuses, config)
+            return findings, statuses
         # Filter to Java files only
         files_to_scan = [f for f in files_to_scan if f.endswith(".java")]
     elif scope == "all":
@@ -656,15 +734,23 @@ def run_gates(
             if "build" not in p.parts and "target" not in p.parts
         ]
     else:
-        return [], {}
+        raise ValueError(f"Unknown gate scope: {scope}")
 
     # Apply [exclude].paths from config
-    files_to_scan = filter_excluded_files(files_to_scan, config)
+    files_to_scan = filter_excluded_files(files_to_scan, config, project_root)
 
     debug_log(f"Files to scan (after excludes): {len(files_to_scan)}")
 
     all_findings = []
     gate_statuses = {}
+
+    missing = [f for f in files_to_scan if not (project_root / f).is_file()]
+    if missing:
+        findings, statuses = [_execution_failure("scope", f"Files do not exist: {missing}")], {"scope": "error"}
+        if session_id:
+            from .session_state import update_gate_state
+            update_gate_state(session_id, project_root, files_to_scan, findings, statuses, config)
+        return findings, statuses
 
     # Run ast-grep
     if "ast-grep" in enabled_gates:
@@ -682,7 +768,7 @@ def run_gates(
     if profile == "fbr":
         # Only detect project type when needed (fbr profile)
         is_gradle = detect_project(project_root).build_tool == "gradle"
-        if is_gradle:
+        if is_gradle and files_to_scan:
             if "lint" in enabled_gates:
                 findings, status = run_external_gate(
                     "lint", "lint/java-lint.sh", files_to_scan, project_root
@@ -698,6 +784,10 @@ def run_gates(
                 all_findings.extend(findings)
                 gate_statuses["error-prone"] = status
 
+        for gate in ("lint", "error-prone"):
+            if gate in enabled_gates and gate not in gate_statuses:
+                gate_statuses[gate] = "not_run" if not files_to_scan else "skipped"
+
         if "build" in enabled_gates:
             findings, status = run_external_gate(
                 "build", "build/gradle-run.sh", [], project_root,
@@ -707,7 +797,20 @@ def run_gates(
             gate_statuses["build"] = status
 
     # Apply [severity] overrides from config
-    all_findings = apply_severity_overrides(all_findings, config)
+    # Severity overrides apply to source rules, never infrastructure failures.
+    infrastructure = [f for f in all_findings if f.rule_id in ("gate-execution-failed", "gate-failed")]
+    source_findings = [f for f in all_findings if f not in infrastructure]
+    all_findings = apply_severity_overrides(source_findings, config) + infrastructure
+    for gate, status in gate_statuses.items():
+        if status == "skipped" and config.get("gates", {}).get(gate, {}).get("required", False):
+            all_findings.append(Finding(
+                rule_id="gate-required-unavailable", gate=gate, file="", line=0,
+                severity="ERROR", message=f"Required gate {gate} was skipped; check its prerequisites.",
+            ))
+    if session_id:
+        from .session_state import update_gate_state
+        update_gate_state(session_id, project_root, files_to_scan, all_findings, gate_statuses, config,
+                          full_scan=scope == "all" and gate_names is None)
 
     return all_findings, gate_statuses
 
@@ -722,7 +825,7 @@ def main():
     parser = argparse.ArgumentParser(description="Core AI Harness - Gate Runner")
     parser.add_argument(
         "--scope",
-        choices=["files", "changed", "all"],
+        choices=["files", "changed", "unstaged", "staged", "all"],
         default="changed",
         help="Scope of files to scan",
     )
@@ -733,8 +836,8 @@ def main():
     )
     parser.add_argument(
         "--profile",
-        default="default",
-        help="Config profile (default or fbr)",
+        default=None, choices=["default", "fbr"],
+        help="Config profile (default: project configuration)",
     )
     parser.add_argument(
         "--json",
@@ -746,29 +849,34 @@ def main():
         type=str,
         help="Project root directory (default: CWD)",
     )
+    parser.add_argument("--session-id", help="Update this Claude Code session's gate reminders")
 
     args = parser.parse_args()
 
     # Parse files argument
     files = None
     if args.files:
-        files = [f.strip() for f in args.files.split(",")]
+        files = [f.strip() for f in args.files.split(",") if f.strip()]
+    if args.scope == "files" and not files:
+        parser.error("--scope files requires --files")
 
     project_root = Path(args.project_root) if args.project_root else None
 
     # Run gates
-    findings, gate_statuses = run_gates(
-        scope=args.scope,
-        files=files,
-        project_root=project_root,
-        profile=args.profile,
-    )
+    try:
+        findings, gate_statuses = run_gates(
+            scope=args.scope, files=files, project_root=project_root,
+            profile=args.profile, session_id=args.session_id,
+        )
+    except Exception as exc:
+        findings, gate_statuses = [_execution_failure("runner", str(exc))], {"runner": "error"}
 
     # Output results
     if args.json:
         output = {
             "findings": [f.to_dict() for f in findings],
             "gate_statuses": gate_statuses,
+            "result": gate_result(findings, gate_statuses),
         }
         print(json.dumps(output, indent=2, ensure_ascii=False))
     else:
@@ -780,12 +888,9 @@ def main():
         print("\nGate statuses:")
         for gate, status in gate_statuses.items():
             print(f"  {gate}: {status}")
+        print(f"Result: {gate_result(findings, gate_statuses)}")
 
-    # Exit code: 1 if any ERROR findings, 0 otherwise
-    if any(f.severity == "ERROR" for f in findings):
-        sys.exit(1)
-    else:
-        sys.exit(0)
+    sys.exit(gate_exit_code(findings, gate_statuses))
 
 
 if __name__ == "__main__":

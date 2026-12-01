@@ -1,0 +1,54 @@
+{
+  "format_version": 1,
+  "task_id": "native-code-smoke",
+  "requirements_revision": "sha256:d522c763177a5d2050e980540b121505af4b89a41de15b8b76df318256262c7e",
+  "stage": "code",
+  "author_model": "ccs-claude-core-ai--deepseek-v4-flash[1m]",
+  "design": {
+    "review_round": 0,
+    "backend": "codex",
+    "fallback_reason": null,
+    "input_revision": null,
+    "status": "drafting",
+    "reviews": [],
+    "approval": null
+  },
+  "code": {
+    "review_round": 2,
+    "backend": "codex",
+    "fallback_reason": null,
+    "input_revision": "sha256:e0c711fd02feeef4357c9fe40a2f5d74a1e195d7bfc61ed0d2d744cfd1a5267c",
+    "status": "awaiting_approval",
+    "reviews": [
+      {
+        "review_round": 1,
+        "input_revision": "sha256:cd1b5c49a7a45f797fc3fafaefa2c2fc932839d61e552907dde79563b3efeb9f",
+        "attempts": [
+          {
+            "backend": "codex",
+            "model": "gpt-6.1-sol",
+            "outcome": "report",
+            "evidence": "code/review-r1.json"
+          }
+        ],
+        "report": "code/review-r1.json",
+        "verdict": "changes_requested"
+      },
+      {
+        "review_round": 2,
+        "input_revision": "sha256:e0c711fd02feeef4357c9fe40a2f5d74a1e195d7bfc61ed0d2d744cfd1a5267c",
+        "attempts": [
+          {
+            "backend": "codex",
+            "model": "gpt-6.1-sol",
+            "outcome": "report",
+            "evidence": "code/review-r2.json"
+          }
+        ],
+        "report": "code/review-r2.json",
+        "verdict": "ready"
+      }
+    ],
+    "approval": null
+  }
+}

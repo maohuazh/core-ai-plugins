@@ -5,7 +5,7 @@ Core AI Harness installer.
 Deterministic implementation of the /gate-install command so its mechanical
 steps do not depend on ad-hoc agent actions. It:
 
-  1. Copies plugin rules (rules/*.md) into <project>/.claude/rules/
+  1. Copies plugin rules into <project>/.claude/rules/core-ai-harness/ without overwriting custom files
   2. Creates <project>/.claude/gates.toml if it does not exist (--force to overwrite)
   3. Deploys FBR gate JARs from a kit directory (--kit)
   4. Verifies the installation and prints a report
@@ -69,18 +69,20 @@ def detect_profile(project_root: Path) -> str:
 
 def rules_markdown() -> list[Path]:
     """Plugin rule documents to install (rules/*.md)."""
-    return sorted(RULES_DIR.glob("*.md")) if RULES_DIR.exists() else []
+    return sorted(p for p in RULES_DIR.glob("*.md") if p.name != "README.md") if RULES_DIR.exists() else []
 
 
-def copy_rules(project_root: Path) -> tuple[int, int]:
-    """Copy rules/*.md to <project>/.claude/rules/. Returns (copied, skipped)."""
-    target = project_root / ".claude" / "rules"
+def copy_rules(project_root: Path, conflicts: list[str] | None = None) -> tuple[int, int]:
+    """Install namespaced rules, preserving all existing differing files."""
+    target = project_root / ".claude" / "rules" / "core-ai-harness"
     target.mkdir(parents=True, exist_ok=True)
     copied = skipped = 0
     for src in rules_markdown():
         dst = target / src.name
-        if dst.exists() and dst.read_bytes() == src.read_bytes():
+        if dst.exists():
             skipped += 1
+            if dst.read_bytes() != src.read_bytes() and conflicts is not None:
+                conflicts.append(str(dst))
             continue
         shutil.copy2(src, dst)
         copied += 1
@@ -128,13 +130,10 @@ def deploy_kit(kit_dir: Path, gates_dir: Path | None = None) -> list[str]:
     """
     if gates_dir is None:
         gates_dir = GATES_DIR
+    validate_kit(kit_dir)
     report = []
     for gate, jar in KIT_JARS.items():
         src = kit_dir / KIT_DIST / jar
-        if not src.exists():
-            raise FileNotFoundError(
-                f"Kit is missing {KIT_DIST}/{jar} - is {kit_dir} a valid FBR agent kit?"
-            )
         dst = gates_dir / gate / ".dist" / jar
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(src, dst)
@@ -142,9 +141,16 @@ def deploy_kit(kit_dir: Path, gates_dir: Path | None = None) -> list[str]:
     return report
 
 
+def validate_kit(kit_dir: Path) -> None:
+    """Preflight all inputs before copying a JAR or enabling project gates."""
+    for jar in KIT_JARS.values():
+        if not (kit_dir / KIT_DIST / jar).is_file():
+            raise FileNotFoundError(f"Kit is missing {KIT_DIST}/{jar}: {kit_dir}")
+
+
 def verify_installation(project_root: Path) -> dict:
     """Collect installation facts for the report."""
-    rules_target = project_root / ".claude" / "rules"
+    rules_target = project_root / ".claude" / "rules" / "core-ai-harness"
     return {
         "python": sys.version.split()[0],
         "ast_grep": shutil.which("ast-grep") or shutil.which("sg") or "NOT FOUND",
@@ -179,8 +185,21 @@ def main(argv: list[str] | None = None) -> int:
             print(f"error: project root does not exist: {project_root}", file=sys.stderr)
         return 1
 
-    # 1. Rules
-    copied, skipped = copy_rules(project_root)
+    if args.kit:
+        try:
+            validate_kit(args.kit.resolve())
+        except FileNotFoundError as exc:
+            if args.json:
+                print(json.dumps({"ok": False, "error": str(exc)}))
+            else:
+                print(f"error: {exc}", file=sys.stderr)
+            return 1
+
+    # 1. Rules; differing project files are never overwritten, even with --force.
+    conflicts: list[str] = []
+    copied, skipped = copy_rules(project_root, conflicts)
+    legacy_rules = [str(project_root / ".claude/rules" / src.name)
+                    for src in rules_markdown() if (project_root / ".claude/rules" / src.name).exists()]
 
     # 2. gates.toml
     profile = args.profile or detect_profile(project_root)
@@ -206,6 +225,7 @@ def main(argv: list[str] | None = None) -> int:
             "project_root": str(project_root),
             "profile": profile,
             "rules": {"copied": copied, "skipped": skipped,
+                      "conflicts": conflicts, "legacy_paths": legacy_rules,
                       "total": len(rules_markdown())},
             "gates_toml": state,
             "kit_deployed": kit_deployed,
@@ -214,7 +234,13 @@ def main(argv: list[str] | None = None) -> int:
         }, indent=2))
     else:
         print(f"[install] target: {project_root}")
-        print(f"[1/4] rules: copied {copied}, {skipped} already in sync")
+        print(f"[1/4] rules: copied {copied}, preserved {skipped} existing namespaced files")
+        for conflict in conflicts:
+            print(f"  conflict preserved (compare manually): {conflict}")
+        if legacy_rules:
+            print("  legacy root rules preserved; check duplicate/conflicting instructions:")
+            for legacy in legacy_rules:
+                print(f"    {legacy}")
         print(f"[2/4] gates.toml: {state} (profile={profile})")
         if args.kit:
             print(f"[3/4] kit: deployed from {args.kit.resolve()}")

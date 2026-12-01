@@ -6,65 +6,18 @@
     "name": "murphy",
     "email": "maohua.zh@gmail.com"
   },
-  "keywords": [
-    "code-quality",
-    "static-analysis",
-    "ast-grep",
-    "fp-paradigm",
-    "java",
-    "automation",
-    "hooks",
-    "gates"
-  ],
-  "categories": [
-    "development-tools",
-    "code-quality",
-    "automation"
-  ],
   "plugins": [
     {
       "name": "core-ai-harness",
-      "description": "Automated code quality gates with 43 AST-Grep rules for Java FP paradigm, security scanning, and AI-powered code review. Features PostToolUse hooks for automatic violation detection and self-correction.",
+      "description": "Automated Java gates and native Claude Code design/code cross-review workflows; up to three reviews per stage with Codex and default-model fallback.",
       "author": {
         "name": "murphy",
         "email": "maohua.zh@gmail.com"
       },
-      "version": "0.1.0",
+      "version": "0.2.1",
       "source": ".",
-      "repository": {
-        "type": "git",
-        "url": "https://github.com/maohuazh/core-ai-plugins.git"
-      },
-      "homepage": "https://github.com/maohuazh/core-ai-plugins/tree/main/core-ai-harness",
-      "documentation": "https://github.com/maohuazh/core-ai-plugins/blob/main/core-ai-harness/README.md",
-      "dependencies": {
-        "ast-grep": ">=0.45.0",
-        "python": ">=3.11.0"
-      },
-      "features": [
-        "43 AST-Grep rules for Java FP paradigm",
-        "Security pattern scanning (secrets, SQL injection, empty catch)",
-        "PostToolUse hooks with automatic violation blocking",
-        "SessionStart context injection",
-        "5 skills: scanner, fixer, review, onboard, report",
-        "3 commands: /gates, /gate-check, /gate-install",
-        "Dual profile support (default and fbr)",
-        "Project-level configuration overrides"
-      ],
-      "examples": [
-        {
-          "description": "Check code quality for all changed files",
-          "command": "/gates"
-        },
-        {
-          "description": "Scan specific Java file",
-          "command": "/gate-check src/main/java/Service.java"
-        },
-        {
-          "description": "Install gates configuration to project",
-          "command": "/gate-install"
-        }
-      ]
+      "repository": "https://github.com/maohuazh/core-ai-plugins.git",
+      "homepage": "https://github.com/maohuazh/core-ai-plugins/tree/main/core-ai-harness"
     }
   ]
 }

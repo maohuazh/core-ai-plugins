@@ -8,7 +8,7 @@ category: fp
 
 ## Core Principles
 
-1. **Immutable Data** - Never mutate state; use new instances
+1. **Immutable Inputs** - Never mutate caller-owned inputs; build the required target directly, without redundant intermediate copies
 2. **Pure Functions** - Same input → same output, no side effects
 3. **Stream API** - Process collections declaratively
 4. **Optional over null** - Avoid null references
@@ -59,6 +59,11 @@ for (Item item : items) {
 ```
 
 ## Recommended Patterns
+
+Read-only inputs do not require cloning the input into another input DTO.
+Map fields directly into the target; create owned nested objects/collections
+where later mutation would otherwise affect the caller. JSON round-trips are
+not an object-copy mechanism. See the sibling `implementation-discipline.md`.
 
 ### ✅ Use Stream API
 ```java

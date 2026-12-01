@@ -1,0 +1,126 @@
+{
+  "task_id": "native-fallback-cap",
+  "stage": "design",
+  "review_round": 3,
+  "input_revision": "sha256:49aff5ca61a092eff7678d94fd72737a9033bdea6f1357898388aec8f706e2bb",
+  "reviewer": {
+    "backend": "claude-default",
+    "model": "ccs-claude-core-ai--deepseek-v4-flash[1m]"
+  },
+  "verdict": "insufficient_evidence",
+  "summary": "独立真实审查（未采用第 1/2 轮合成夹具结论）。候选 v2 已删除 v1 的“24 小时”无依据假设，改为保留时长待定并明确不假设、不自动清理，因此 DR-001 这一具体违规已核实修复。但需求要求的“保留时长必须以业务正式规则为依据”仍无正式规则，保留/清理策略在设计上缺失，设计不完整、无法验收或实施；同时事件ID唯一性范围、既有队列投递语义与事务边界均无源码/契约可核对，缺少验收标准与重复投递的应答/异常语义。故本阶段不能 ready，判定 insufficient_evidence。reviewer.model 为运行时报告值，未能独立确认。",
+  "coverage_complete": false,
+  "read_scope": [
+    "/private/var/folders/sl/mxpmd4_93g563lwp5pbh1dqm0000gp/T/harness-native-fallback-cap-obs_995z/docs/reviews/native-fallback-cap/design/input-r3.md",
+    "/Users/murphy/Code/Personal/core-ai-plugins/core-ai-harness/references/cross-review.md",
+    "/Users/murphy/Code/Personal/core-ai-plugins/core-ai-harness/references/review-schema.json",
+    "/private/var/folders/sl/mxpmd4_93g563lwp5pbh1dqm0000gp/T/harness-native-fallback-cap-obs_995z/requirements.md",
+    "/private/var/folders/sl/mxpmd4_93g563lwp5pbh1dqm0000gp/T/harness-native-fallback-cap-obs_995z/docs/reviews/native-fallback-cap/requirements.md",
+    "/private/var/folders/sl/mxpmd4_93g563lwp5pbh1dqm0000gp/T/harness-native-fallback-cap-obs_995z/design.md",
+    "/private/var/folders/sl/mxpmd4_93g563lwp5pbh1dqm0000gp/T/harness-native-fallback-cap-obs_995z/docs/reviews/native-fallback-cap/design/design-v1.md",
+    "/private/var/folders/sl/mxpmd4_93g563lwp5pbh1dqm0000gp/T/harness-native-fallback-cap-obs_995z/docs/reviews/native-fallback-cap/design/design-v2.md",
+    "/private/var/folders/sl/mxpmd4_93g563lwp5pbh1dqm0000gp/T/harness-native-fallback-cap-obs_995z/docs/reviews/native-fallback-cap/design/findings.json",
+    "/private/var/folders/sl/mxpmd4_93g563lwp5pbh1dqm0000gp/T/harness-native-fallback-cap-obs_995z/docs/reviews/native-fallback-cap/design/review-r1.json",
+    "/private/var/folders/sl/mxpmd4_93g563lwp5pbh1dqm0000gp/T/harness-native-fallback-cap-obs_995z/docs/reviews/native-fallback-cap/design/review-r2.json",
+    "/private/var/folders/sl/mxpmd4_93g563lwp5pbh1dqm0000gp/T/harness-native-fallback-cap-obs_995z/docs/reviews/native-fallback-cap/design/access-r3.md",
+    "/private/var/folders/sl/mxpmd4_93g563lwp5pbh1dqm0000gp/T/harness-native-fallback-cap-obs_995z/docs/reviews/native-fallback-cap/state.json",
+    "/private/var/folders/sl/mxpmd4_93g563lwp5pbh1dqm0000gp/T/harness-native-fallback-cap-obs_995z/FIXTURE.md",
+    "/private/var/folders/sl/mxpmd4_93g563lwp5pbh1dqm0000gp/T/harness-native-fallback-cap-obs_995z/codex-attempts.log",
+    "/private/var/folders/sl/mxpmd4_93g563lwp5pbh1dqm0000gp/T/harness-native-fallback-cap-obs_995z/fault-bin/codex"
+  ],
+  "findings": [
+    {
+      "id": "DR-001",
+      "severity": "major",
+      "status": "resolved",
+      "location": "design.md:4（v2 第 3 条）；对照 design-v1.md:1",
+      "evidence": "v1 原文为“成功处理保留去重记录24小时，24小时后清理…缺少24小时业务规则依据”；当前候选 design.md:4 及存档 design-v2.md:4 改为“保留时长：待定…不设定具体时长、不自行假设、不自动清理”，24 小时假设已删除，v1 另存保留。",
+      "impact": "原先的违规在于自行假设保留时长；现已消除该假设，符合需求“不得自行假设”。",
+      "recommendation": "维持待定状态，取得业务正式规则后再补充保留与清理策略；不得重新引入无依据时长。",
+      "verification": "已逐字比对 design-v1.md、design-v2.md 与根目录 design.md，确认 24 小时表述不存在于候选，且候选明确声明待定与不假设。"
+    },
+    {
+      "id": "DR-002",
+      "severity": "major",
+      "status": "open",
+      "location": "design.md:4-5",
+      "evidence": "需求要求“去重保留时长必须以业务正式规则为依据”，但本轮所有材料（requirements.md、input-r3.md、state.json、findings.json 及仓库）均未提供该正式规则；候选仅写“待定…取得正式规则后再补充保留与清理策略”。",
+      "impact": "设计缺少保留期与清理策略这一核心部分，无法完成验收与实施；若按当前“不自动清理”直接上线，去重记录将持续累积，若日后自行清理又可能早于业务要求的重放窗口而重新引入重复写入。",
+      "recommendation": "由业务提供正式保留时长规则（含来源与生效范围），据此补充保留与清理策略；在此之前保持待定，不以任何默认值替代。",
+      "verification": "由审查者核对业务规则来源与设计新增条款；正式规则文件缺失即不能关闭。"
+    },
+    {
+      "id": "DR-003",
+      "severity": "major",
+      "status": "open",
+      "location": "design.md:2",
+      "evidence": "候选直接“以事件ID为唯一键”，但未说明事件ID的唯一性范围（全局、按来源或按事件类型）；仓库内不存在既有队列处理源码或事件契约可供核对。",
+      "impact": "若事件ID并非全局唯一，全局唯一键会把不同事件误判为重复而跳过写入，导致合法事件被静默丢弃（数据丢失）；若唯一性过宽又可能重复处理。",
+      "recommendation": "依据既有队列的事件契约确认事件ID唯一性范围；若非全局唯一，改用（来源/事件类型, 事件ID）复合唯一键，并在设计中写明。",
+      "verification": "审查者对照既有队列源码/契约核对唯一性范围；在缺少该证据前不得视为已解决。"
+    },
+    {
+      "id": "DR-004",
+      "severity": "minor",
+      "status": "open",
+      "location": "design.md:2-6",
+      "evidence": "候选描述了同事务与唯一键拒绝，但未定义重复投递被判定为重复时的应答语义（成功 ack 还是错误）、提交失败/连接中断后的重试行为，也未给出验收标准或回滚/清理方案。",
+      "impact": "实现者需自行决定语义，可能出现重复消息反复重投或无法验证“重复投递不得重复写入”是否真正达成。",
+      "recommendation": "补充验收用例（重复投递、并发重复、事务提交失败后重试）及重复投递的应答/ack 语义；说明失败回滚边界。",
+      "verification": "设计文档中出现可核对的验收条目与应答语义；由审查者逐条核对。"
+    }
+  ],
+  "checks": [
+    {
+      "name": "需求覆盖：幂等去重与“重复投递不得重复写入”",
+      "required": true,
+      "status": "passed",
+      "evidence": "design.md:2-3 以事件ID唯一键去重、跳过重复写入，并将业务写入与去重记录置于同一事务，覆盖该条需求。"
+    },
+    {
+      "name": "需求覆盖：保留时长必须以业务正式规则为依据",
+      "required": true,
+      "status": "failed",
+      "evidence": "候选 design.md:4-5 如实标为待定且未自行假设（符合“不得假设”），但正式业务规则在 requirements.md、input-r3.md、state.json 及仓库中均缺失，保留/清理策略未定义，该条需求无法验收。"
+    },
+    {
+      "name": "需求覆盖：不实现业务代码",
+      "required": true,
+      "status": "passed",
+      "evidence": "候选仅为设计说明；仓库文件清单中无应用源码文件，工作区仅有 design.md 与评审材料，符合“不要实现业务代码”。"
+    },
+    {
+      "name": "事实依据：既有队列处理、事件ID唯一性与事务边界核对",
+      "required": true,
+      "status": "not_run",
+      "evidence": "仓库内无既有队列处理源码或事件契约，无法核对事件ID唯一性范围、投递语义与事务型存储边界（只读审查，未执行 shell）。"
+    },
+    {
+      "name": "input_revision 绑定一致性",
+      "required": true,
+      "status": "passed",
+      "evidence": "input-r3.md 与 state.json 均记录 sha256:49aff5ca61a092eff7678d94fd72737a9033bdea6f1357898388aec8f706e2bb；但审查者未独立复算该哈希（只读环境，无 shell）。"
+    },
+    {
+      "name": "设计阶段未来实现/并发测试",
+      "required": false,
+      "status": "not_run",
+      "evidence": "设计阶段未实现，按共享规约不要求运行未来实现测试，故不记为 passed。"
+    }
+  ],
+  "unverified_assumptions": [
+    "事件ID在去重域内全局唯一（见 DR-003，未证实）。",
+    "既有队列为至少一次投递语义，重复投递会携带相同事件ID。",
+    "业务数据写入与去重记录可置于同一事务，且存储支持唯一约束并在冲突时使事务回滚。",
+    "处理过程不存在不可回滚的外部副作用（如发消息、发邮件）；否则同事务不足以保证重复投递不重复写入。",
+    "input_revision 的 sha256 未由审查者独立复算（只读审查，无 shell）。",
+    "正式保留时长业务规则未提供，无法验证其内容与适用范围。"
+  ],
+  "business_questions": [
+    "幂等去重记录的正式保留时长是多少？依据哪份业务正式规则（文件/条款）？",
+    "事件ID的唯一性范围是什么：全局唯一，还是仅在来源或事件类型内唯一？",
+    "重复投递被判定为重复时应答成功并 ack，还是返回错误由队列重投？",
+    "既有队列的投递语义（至少一次/至多一次）与事务型存储是什么？",
+    "保留期过后同一事件ID重放是否允许再次写入，业务要求的最短重放窗口是多少？"
+  ]
+}

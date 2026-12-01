@@ -1,0 +1,25 @@
+{
+  "format_version": 1,
+  "task_id": "<task-id>",
+  "requirements_revision": "<sha256-of-requirements>",
+  "stage": "design",
+  "author_model": "unknown",
+  "design": {
+    "review_round": 0,
+    "backend": "codex",
+    "fallback_reason": null,
+    "input_revision": null,
+    "status": "drafting",
+    "reviews": [],
+    "approval": null
+  },
+  "code": {
+    "review_round": 0,
+    "backend": "codex",
+    "fallback_reason": null,
+    "input_revision": null,
+    "status": "drafting",
+    "reviews": [],
+    "approval": null
+  }
+}

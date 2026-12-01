@@ -193,7 +193,7 @@ def _parse_diff_output(diff_text: str) -> list[FileDiff]:
 
 def get_changed_file_paths(
     project_root: str | Path | None = None,
-    mode: DiffMode = "unstaged",
+    mode: Literal["changed", "unstaged", "staged", "commit"] = "changed",
     commit_hash: str | None = None,
 ) -> list[str]:
     """
@@ -201,14 +201,39 @@ def get_changed_file_paths(
 
     Args:
         project_root: Path to git repository root.
-        mode: "unstaged", "staged", or "commit".
+        mode: "changed" (staged + unstaged + untracked), or a specific diff scope.
         commit_hash: Required if mode="commit".
 
     Returns:
         List of relative file paths.
     """
-    file_diffs = get_changed_files(project_root, mode, commit_hash)
-    return [fd.file for fd in file_diffs]
+    root = Path(project_root or Path.cwd()).resolve()
+
+    def paths(*args: str) -> list[str]:
+        try:
+            result = subprocess.run(
+                ["git", *args], cwd=root, capture_output=True, text=True, timeout=10,
+            )
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            raise RuntimeError(f"Unable to collect changed files: {exc}") from exc
+        if result.returncode:
+            raise RuntimeError(f"Unable to collect changed files: {result.stderr.strip()}")
+        return [name for name in result.stdout.split("\0") if name]
+
+    diff = ["diff", "--name-only", "-z", "--diff-filter=ACMR"]
+    if mode == "changed":
+        names = paths(*diff) + paths(*diff, "--cached")
+        names += paths("ls-files", "--others", "--exclude-standard", "-z")
+    elif mode == "unstaged":
+        names = paths(*diff)
+    elif mode == "staged":
+        names = paths(*diff, "--cached")
+    elif mode == "commit" and commit_hash:
+        names = paths(*diff, commit_hash, "--")
+    else:
+        raise ValueError("Valid scope and commit_hash (for commit mode) required")
+    # A staged path may subsequently have been deleted in the working tree.
+    return sorted({name for name in names if (root / name).is_file()})
 
 
 def filter_java_files(file_paths: list[str]) -> list[str]:

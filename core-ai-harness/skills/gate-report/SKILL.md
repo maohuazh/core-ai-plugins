@@ -22,7 +22,7 @@ If no options given, reports on all changed Java files in terminal format.
 | `--scope` | `changed`, `all`, `files` | `changed` | Scope of files to report on |
 | `--output` | `terminal`, `markdown`, `json` | `terminal` | Output format |
 | `--file` | path | — | Single file (with `--scope files`) |
-| `--profile` | `default`, `fbr` | `default` | Config profile |
+| `--profile` | `default`, `fbr` | project config | Config profile |
 
 ## Report Structure
 
@@ -53,6 +53,8 @@ If no options given, reports on all changed Java files in terminal format.
 
 ## Integration
 
-- Used by `/gates` to format results
-- Used by the SessionStart hook summary
-- Output can be exported as JSON for CI integration
+Run the real gate runner and format its returned findings, gate_statuses and result; do not infer clean results from configuration or an empty findings array. Preserve actual exit codes, skipped/error/not_run and optional/required distinctions. Use the project profile unless explicitly overridden, and --session-id when known to sync reminders. See [result semantics](../../docs/gate-results.md).
+
+Hooks use Python helpers directly and do not call this Skill. SessionStart reports enabled configuration, not completed scan results.
+
+Requested report options: $ARGUMENTS

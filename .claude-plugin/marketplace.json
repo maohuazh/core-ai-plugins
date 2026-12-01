@@ -10,14 +10,15 @@
   "plugins": [
     {
       "name": "core-ai-harness",
-      "description": "",
+      "description": "Gates plus native cross-model design/code reviews, bounded revisions and default-model fallback.",
       "source": "./core-ai-harness",
       "category": "coding",
       "author": {
         "name": "murphy",
         "email": "maohua.zh@gmail.com"
       },
-      "homepage": "https://github.com/maohuazh/core-ai-plugins/tree/core-ai-harness/core-ai-harness"
+      "homepage": "https://github.com/maohuazh/core-ai-plugins/tree/core-ai-harness/core-ai-harness",
+      "version": "0.2.1"
     }
   ]
 }

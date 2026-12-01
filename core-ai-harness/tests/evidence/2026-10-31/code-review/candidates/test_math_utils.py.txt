@@ -1,0 +1,14 @@
+import unittest
+from math_utils import safe_divide
+
+class Tests(unittest.TestCase):
+    def test_normal(self):
+        self.assertEqual(safe_divide(8, 2), 4)
+    def test_zero(self):
+        self.assertIsNone(safe_divide(8, 0))
+    def test_zero_float(self):
+        self.assertIsNone(safe_divide(8, 0.0))
+        self.assertIsNone(safe_divide(-8, -0.0))
+    def test_non_exact(self):
+        self.assertEqual(safe_divide(7, 2), 3.5)
+        self.assertEqual(safe_divide(-9, 3), -3)

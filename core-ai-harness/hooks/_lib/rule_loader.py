@@ -185,12 +185,10 @@ def load_project_overrides(project_root: Path) -> dict:
     if not override_path.exists():
         return {}
 
-    try:
-        with open(override_path, "rb") as f:
-            return tomllib.load(f)
-    except Exception as e:
-        debug_log(f"Failed to load project overrides: {e}")
-        return {}
+    # Invalid overrides must reach the caller; silently falling back can disable
+    # the very checks the project asked to run.
+    with open(override_path, "rb") as f:
+        return tomllib.load(f)
 
 
 def merge_config_with_overrides(

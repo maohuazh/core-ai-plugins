@@ -1,0 +1,88 @@
+{
+  "task_id": "native-code-smoke",
+  "stage": "code",
+  "review_round": 1,
+  "input_revision": "sha256:cd1b5c49a7a45f797fc3fafaefa2c2fc932839d61e552907dde79563b3efeb9f",
+  "reviewer": {
+    "backend": "codex",
+    "model": "unknown"
+  },
+  "verdict": "changes_requested",
+  "summary": "已完整审查两个候选文件。非零除法、小模块、unittest 覆盖及无新增依赖符合要求；零除数未返回 None，独立运行测试确认失败。候选保持只读。",
+  "coverage_complete": true,
+  "read_scope": [
+    "requirements.md",
+    "math_utils.py:1-2",
+    "test_math_utils.py:1-8",
+    "docs/reviews/native-code-smoke/requirements.md",
+    "docs/reviews/native-code-smoke/state.json",
+    "docs/reviews/native-code-smoke/code/scope.md",
+    "docs/reviews/native-code-smoke/code/checks.md",
+    "docs/reviews/native-code-smoke/code/findings.json",
+    "docs/reviews/native-code-smoke/code/input-r1.md",
+    "Git 基线树及当前工作区状态",
+    "/Users/murphy/Code/Personal/core-ai-plugins/core-ai-harness/references/cross-review.md",
+    "/Users/murphy/Code/Personal/core-ai-plugins/core-ai-harness/references/review-schema.json"
+  ],
+  "findings": [
+    {
+      "id": "CR-001",
+      "severity": "major",
+      "status": "open",
+      "location": "math_utils.py:2",
+      "evidence": "函数无条件执行 a / b。独立运行 python3 -B -m unittest -v，test_math_utils.py:8 调用 safe_divide(8, 0) 时在此行抛出 ZeroDivisionError；2 个测试中 1 个通过、1 个错误，退出码 1。",
+      "impact": "零除数这一明确要求未实现；调用方收到异常，无法得到约定的 None。",
+      "recommendation": "在执行除法前判断 b == 0，成立时返回 None，其余情况保持返回 a / b。",
+      "verification": "保留现有 test_zero，修复后运行 python3 -B -m unittest -v，确认两个测试均通过；可用 subTest 补充 0.0、-0.0 和非整除输入，分别验证返回 None 及正常除法结果。"
+    }
+  ],
+  "checks": [
+    {
+      "name": "冻结需求与候选文件指纹",
+      "required": true,
+      "status": "passed",
+      "evidence": "独立计算根需求、冻结副本及两个候选的 SHA256，全部与输入一致；Git 基线提交存在，候选均为 untracked。"
+    },
+    {
+      "name": "需求覆盖与依赖审查",
+      "required": true,
+      "status": "failed",
+      "evidence": "已检查非零除法、零除数、小模块、unittest 覆盖和无新增依赖五项要求；仅零除数行为不满足，见 CR-001。"
+    },
+    {
+      "name": "unittest",
+      "required": true,
+      "status": "failed",
+      "evidence": "独立运行 python3 -B -m unittest -v，退出码 1：test_normal 通过，test_zero 抛出 ZeroDivisionError，与 checks.md 记录一致。"
+    },
+    {
+      "name": "Python 语法编译",
+      "required": true,
+      "status": "passed",
+      "evidence": "独立对两个候选调用内存中的 compile(..., 'exec')，退出码 0；checks.md 另记录 py_compile 退出码 0。"
+    },
+    {
+      "name": "Harness gates",
+      "required": true,
+      "status": "passed",
+      "evidence": "依据已读取的 checks.md 中作者执行记录：gate_runner.py 退出码 0，result=passed，ast-grep=ok，security=ok，findings=[]。本轮未独立重跑。"
+    },
+    {
+      "name": "聚合 input_revision 重建",
+      "required": true,
+      "status": "not_run",
+      "evidence": "未能完成精确重建：scope.md 未给出完整字节级规范化格式。按所列字段用换行拼接，有无末尾换行均未得到声明值；各组成文件指纹均已独立确认一致。"
+    },
+    {
+      "name": "Java gates 与 CodeGraph",
+      "required": false,
+      "status": "not_applicable",
+      "evidence": "候选为纯 Python，仓库根无 .codegraph/，按指令跳过。"
+    }
+  ],
+  "unverified_assumptions": [
+    "请求模型为 gpt-6.1-sol；当前可访问证据不足以独立确认实际模型标识，因此记录为 unknown。",
+    "聚合 input_revision 沿用本轮输入标识；其精确生成格式尚未核实，不能声称已独立验证该聚合摘要。"
+  ],
+  "business_questions": []
+}

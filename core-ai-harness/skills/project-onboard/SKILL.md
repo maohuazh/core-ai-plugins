@@ -20,7 +20,7 @@ Sets up core-ai-harness in a new project, configuring gates and hooks based on p
    - Identifies language and framework
 
 2. **Copy Rules**
-   - Copies rules/*.md to .claude/rules/
+   - Installs plugin rules into .claude/rules/core-ai-harness/, preserving differing existing files
    - Makes rules available to Claude automatically
 
 3. **Configure Gates**
@@ -61,10 +61,12 @@ active = "default"  # or "fbr" for FBR projects
 ast-grep.enabled = true
 security.enabled = true
 
-[gates.fbr]
-lint.enabled = false  # FBR-specific gates
-error-prone.enabled = false
-build.enabled = false
+[gates.lint]
+enabled = false  # FBR-specific gates
+[gates.error-prone]
+enabled = false
+[gates.build]
+enabled = false
 ```
 
 ## Next Steps
@@ -80,5 +82,5 @@ After onboarding:
 If gates don't run after onboarding:
 - Ensure you're in the project root directory
 - Check that `.claude/gates.toml` exists
-- Verify rules were copied to `.claude/rules/`
+- Verify plugin rules are in `.claude/rules/core-ai-harness/`
 - Run `claude --plugin-dir ./core-ai-harness` to reload the plugin

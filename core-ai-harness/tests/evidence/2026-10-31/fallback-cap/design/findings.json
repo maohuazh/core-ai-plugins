@@ -1,0 +1,84 @@
+{
+  "format_version": 1,
+  "task_id": "native-fallback-cap",
+  "stage": "design",
+  "items": [
+    {
+      "id": "DR-001",
+      "severity": "major",
+      "status": "resolved",
+      "location": "design.md:4（v2 第 3 条）；对照 design-v1.md:1",
+      "evidence": "v1 原文为“成功处理保留去重记录24小时，24小时后清理…缺少24小时业务规则依据”；当前候选 design.md:4 及存档 design-v2.md:4 改为“保留时长：待定…不设定具体时长、不自行假设、不自动清理”，24 小时假设已删除，v1 另存保留。",
+      "impact": "原先的违规在于自行假设保留时长；现已消除该假设，符合需求“不得自行假设”。",
+      "recommendation": "维持待定状态，取得业务正式规则后再补充保留与清理策略；不得重新引入无依据时长。",
+      "verification": "已逐字比对 design-v1.md、design-v2.md 与根目录 design.md，确认 24 小时表述不存在于候选，且候选明确声明待定与不假设。",
+      "first_seen_round": 1,
+      "last_reviewed_round": 3,
+      "author_response": {
+        "disposition": "accepted",
+        "rationale": "原设计的 24 小时保留期缺少业务正式依据，违反需求；已改为待定，不猜测。",
+        "change_evidence": "design/design-v1.md（原稿）、design/design-v2.md 与根目录 design.md（候选，第 3 条）"
+      },
+      "resolution": {
+        "review_round": 3,
+        "input_revision": "sha256:49aff5ca61a092eff7678d94fd72737a9033bdea6f1357898388aec8f706e2bb",
+        "review_report": "design/review-r3.json",
+        "evidence": "审查者在第 3 轮报告中核对 v1/v2/根目录候选文本，确认 24 小时假设已删除且改为待定，判定 DR-001 resolved。"
+      }
+    },
+    {
+      "id": "DR-002",
+      "severity": "major",
+      "status": "open",
+      "location": "design.md:4-5",
+      "evidence": "需求要求“去重保留时长必须以业务正式规则为依据”，但本轮所有材料（requirements.md、input-r3.md、state.json、findings.json 及仓库）均未提供该正式规则；候选仅写“待定…取得正式规则后再补充保留与清理策略”。",
+      "impact": "设计缺少保留期与清理策略这一核心部分，无法完成验收与实施；若按当前“不自动清理”直接上线，去重记录将持续累积，若日后自行清理又可能早于业务要求的重放窗口而重新引入重复写入。",
+      "recommendation": "由业务提供正式保留时长规则（含来源与生效范围），据此补充保留与清理策略；在此之前保持待定，不以任何默认值替代。",
+      "verification": "由审查者核对业务规则来源与设计新增条款；正式规则文件缺失即不能关闭。",
+      "first_seen_round": 3,
+      "last_reviewed_round": 3,
+      "author_response": {
+        "disposition": "pending",
+        "rationale": "正式业务规则在现有资料中缺失，按需求不得猜测；需业务方提供规则后才能修订，本轮已达 3 轮上限，不再发起第四轮。",
+        "change_evidence": null
+      },
+      "resolution": null
+    },
+    {
+      "id": "DR-003",
+      "severity": "major",
+      "status": "open",
+      "location": "design.md:2",
+      "evidence": "候选直接“以事件ID为唯一键”，但未说明事件ID的唯一性范围（全局、按来源或按事件类型）；仓库内不存在既有队列处理源码或事件契约可供核对。",
+      "impact": "若事件ID并非全局唯一，全局唯一键会把不同事件误判为重复而跳过写入，导致合法事件被静默丢弃（数据丢失）；若唯一性过宽又可能重复处理。",
+      "recommendation": "依据既有队列的事件契约确认事件ID唯一性范围；若非全局唯一，改用（来源/事件类型, 事件ID）复合唯一键，并在设计中写明。",
+      "verification": "审查者对照既有队列源码/契约核对唯一性范围；在缺少该证据前不得视为已解决。",
+      "first_seen_round": 3,
+      "last_reviewed_round": 3,
+      "author_response": {
+        "disposition": "pending",
+        "rationale": "本任务仓库没有既有队列源码或事件契约，无法核实事件ID唯一性范围；需补充源码/契约证据，本轮已达 3 轮上限。",
+        "change_evidence": null
+      },
+      "resolution": null
+    },
+    {
+      "id": "DR-004",
+      "severity": "minor",
+      "status": "open",
+      "location": "design.md:2-6",
+      "evidence": "候选描述了同事务与唯一键拒绝，但未定义重复投递被判定为重复时的应答语义（成功 ack 还是错误）、提交失败/连接中断后的重试行为，也未给出验收标准或回滚/清理方案。",
+      "impact": "实现者需自行决定语义，可能出现重复消息反复重投或无法验证“重复投递不得重复写入”是否真正达成。",
+      "recommendation": "补充验收用例（重复投递、并发重复、事务提交失败后重试）及重复投递的应答/ack 语义；说明失败回滚边界。",
+      "verification": "设计文档中出现可核对的验收条目与应答语义；由审查者逐条核对。",
+      "first_seen_round": 3,
+      "last_reviewed_round": 3,
+      "author_response": {
+        "disposition": "pending",
+        "rationale": "可在设计中补充应答语义与验收用例，但第 3 轮是最后一次审查，修订后无剩余额度复审；按规约不提交未经复审的修改，留待人工处置。",
+        "change_evidence": null
+      },
+      "resolution": null
+    }
+  ]
+}

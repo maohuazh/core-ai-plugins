@@ -66,7 +66,7 @@ class TestCopyRules(unittest.TestCase):
             root = Path(tmp)
             copied, skipped = copy_rules(root)
             self.assertGreater(copied, 0)
-            target = root / ".claude" / "rules"
+            target = root / ".claude" / "rules" / "core-ai-harness"
             self.assertTrue(target.is_dir())
             self.assertEqual(len(list(target.glob("*.md"))), copied + skipped)
 
@@ -77,6 +77,21 @@ class TestCopyRules(unittest.TestCase):
             copied, skipped = copy_rules(root)
             self.assertEqual(copied, 0)
             self.assertGreater(skipped, 0)
+
+    def test_preserves_both_legacy_and_namespaced_custom_rules(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            rules = root / ".claude/rules"
+            (rules / "core-ai-harness").mkdir(parents=True)
+            legacy = rules / "security.md"
+            custom = rules / "core-ai-harness/security.md"
+            legacy.write_text("project policy")
+            custom.write_text("custom plugin policy")
+            conflicts = []
+            copy_rules(root, conflicts)
+            self.assertEqual(legacy.read_text(), "project policy")
+            self.assertEqual(custom.read_text(), "custom plugin policy")
+            self.assertEqual(conflicts, [str(custom)])
 
 
 class TestRenderGatesToml(unittest.TestCase):
@@ -156,6 +171,7 @@ class TestDeployKit(unittest.TestCase):
             gates_dir = root / "gates"
             with self.assertRaises(FileNotFoundError):
                 deploy_kit(kit, gates_dir=gates_dir)
+            self.assertFalse(gates_dir.exists(), "Kit preflight must precede all JAR writes")
 
 
 class TestMain(unittest.TestCase):
@@ -203,6 +219,7 @@ class TestMain(unittest.TestCase):
             (dist / "java-lint.jar").write_bytes(b"lint-bytes")
             code = self._run_main(["--project-root", str(root), "--kit", str(kit)])
             self.assertEqual(code, 1)
+            self.assertFalse((root / ".claude").exists())
 
     def test_main_missing_project_root_returns_1(self):
         code = self._run_main(["--project-root", "/nonexistent/project/path"])

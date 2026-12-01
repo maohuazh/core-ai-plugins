@@ -15,6 +15,13 @@ PROJECT_ROOT = Path(__file__).parent.parent  # core-ai-harness/
 
 
 class TestPatternScanner(unittest.TestCase):
+    def test_unreadable_input_is_execution_failure(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            findings, status = run_security_scan(["Missing.java"], Path(tmpdir), {})
+        self.assertEqual(status, "error")
+        self.assertEqual(findings[0].rule_id, "gate-execution-failed")
+        self.assertIn("Security scan incomplete", findings[0].message)
+
     def test_hardcoded_secret(self):
         """Test hardcoded secret detection."""
         with tempfile.TemporaryDirectory() as tmpdir:

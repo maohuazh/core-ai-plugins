@@ -18,7 +18,7 @@ Commands = 用户入口层（斜杠命令）
 
 | 插件 | 版本 | 描述 |
 |------|------|------|
-| [core-ai-harness](core-ai-harness/) | 0.1.0 | AI 增强开发系统 - 自动化代码质量保障 |
+| [core-ai-harness](core-ai-harness/) | 0.2.1 | 原生双阶段交叉审查、默认模型兜底与代码质量门禁 |
 
 ### core-ai-harness
 
@@ -26,7 +26,9 @@ Commands = 用户入口层（斜杠命令）
 - 🔒 **自动化门禁** - 基于 AST-Grep 的 43 条 Java FP 规则检查
 - 🪝 **智能钩子** - PostToolUse 自动扫描，错误阻断 + AI 自修复
 - 📋 **编码规范** - FP 范式、架构约束、安全规则、代码风格
-- 🛠️ **5 个技能** - 扫描、修复、代码审查、项目初始化、报告生成
+- 🛠️ **7 个技能** - 完整开发、设计交叉审查、代码交叉审查及原有辅助技能
+- 🔁 **双阶段闭环** - 设计和代码分别初审加复审最多 3 次，修改后再人工审批
+- 🧩 **默认模型兜底** - Codex 不可访问时使用原生独立审查子代理，无外部编排器
 - 📝 **3 个命令** - `/gates`、`/gate-check`、`/gate-install`
 
 **支持的 Profile：**
@@ -46,27 +48,27 @@ Commands = 用户入口层（斜杠命令）
 claude --plugin-dir /path/to/core-ai-plugins/core-ai-harness
 
 # 或通过插件安装命令
-claude plugin install --from /path/to/core-ai-plugins
+/plugin install core-ai-harness --marketplace maohuazh/core-ai-plugins
 ```
 
 #### 方式 2：全局安装
 
 ```bash
 # 安装到用户级插件目录
-claude plugin install --from /path/to/core-ai-plugins --user
+/plugin install core-ai-harness --marketplace maohuazh/core-ai-plugins --scope user
 ```
 
 ### 基本使用
 
 ```bash
 # 检查当前项目的代码质量
-/gates
+/core-ai-harness:gates
 
 # 扫描特定文件
-/gate-check src/main/java/Service.java
+/core-ai-harness:gate-check src/main/java/Service.java
 
 # 安装门禁配置到项目
-/gate-install
+/core-ai-harness:gate-install
 ```
 
 ### 验证安装
@@ -101,11 +103,11 @@ core-ai-plugins/
 │   │   ├── architecture.md    # 架构约束
 │   │   ├── security.md        # 安全规范
 │   │   └── code-style.md      # 代码风格
-│   ├── skills/                # 技能定义（5 个）
+│   ├── skills/                # 技能定义（7 个）
+│   ├── agents/                # 原生默认模型兜底审查者
+│   ├── references/            # 双阶段审查规约、模板、报告契约
 │   ├── commands/              # 斜杠命令（3 个）
-│   ├── tests/                 # 单元测试（56 个）
-│   └── PLAN.md                # 实施计划
-├── PLAN.md                    # 总体计划
+│   └── tests/                 # 门禁、插件接线与命令契约测试
 └── README.md                  # 本文件
 ```
 
@@ -128,15 +130,15 @@ python3 -m unittest discover tests
 
 ```bash
 # 运行代码审查
-/code-review
+/core-ai-harness:code-review
 ```
 
 ## 📊 当前状态
 
-- ✅ 56 个单元测试全部通过
+- 原有门禁测试和新增原生工作流接线/命令契约测试，可用 unittest 运行
 - ✅ 43 条 AST-Grep 规则已实现
 - ✅ 完整文档和示例
-- ✅ 生产就绪
+- 真实双模型协作与业务项目验收须按插件的试跑场景执行，本地校验不能替代
 
 ## 🤝 贡献
 

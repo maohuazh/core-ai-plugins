@@ -20,6 +20,7 @@ from pathlib import Path
 
 # Add parent directory to Python path so we can import _lib
 sys.path.insert(0, str(Path(__file__).parent))
+from _lib.session_state import read_gate_state
 
 
 def main():
@@ -41,27 +42,21 @@ def main():
     # (written by post_edit_gate.py after every Java edit)
     session_id = hook_input.get("session_id", "unknown")
 
-    # Sanitize session_id to prevent path traversal (defense in depth)
-    session_id = session_id.replace("/", "").replace("\\", "").replace("..", "")
-
-    session_state = Path("/tmp/core-ai-harness") / f"{session_id}.json"
-
-    if session_state.exists():
-        try:
-            state = json.loads(session_state.read_text(encoding="utf-8"))
-            pending_errors = state.get("pending_errors", 0)
-            if pending_errors > 0:
-                output = {
-                    "decision": "block",
-                    "reason": (
-                        f"⚠️ {pending_errors} gate violation(s) from this session "
-                        "are still unresolved. Run /gates or /gate-fixer to check."
-                    ),
-                }
-                print(json.dumps(output))
-                sys.exit(0)
-        except Exception:
-            pass
+    try:
+        state = read_gate_state(session_id)
+        pending_errors = state.get("pending_errors", 0)
+        incomplete = state.get("incomplete_checks", 0)
+        if pending_errors or incomplete:
+            print(json.dumps({
+                "decision": "block",
+                "reason": (
+                    f"{pending_errors} unresolved gate violation(s), {incomplete} incomplete check(s). "
+                    "Fix and rescan affected files using /gates or /gate-check with "
+                    f"--session-id {session_id}; unrelated clean files cannot clear these results."
+                ),
+            }))
+    except (OSError, ValueError) as exc:
+        print(json.dumps({"decision": "block", "reason": f"Gate state unreadable: {exc}; rescan before claiming passed."}))
 
     # No pending issues, allow stop
     sys.exit(0)

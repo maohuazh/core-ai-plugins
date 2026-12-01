@@ -9,8 +9,7 @@
 # ============================================================
 [profile]
 # Active profile: "default" (generic, any Java project) or "fbr" (FBR-specific rules)
-# Note: gate_runner reads this. The hooks currently default to "default";
-# project overrides may set it to "fbr".
+# CLI and hooks use this unless --profile explicitly overrides it.
 active = "default"
 
 # ============================================================
@@ -21,12 +20,14 @@ active = "default"
 # Gate: ast-grep (AST pattern matching - generic FP rules)
 [gates.ast-grep]
 enabled = true
+required = true                # missing prerequisites make the check incomplete (exit 2)
 profiles = ["default", "fbr"]  # Available in both profiles
 timeout = 30                   # seconds
 
 # Gate: security (regex pattern scanner - generic)
 [gates.security]
 enabled = true
+required = true
 profiles = ["default", "fbr"]
 
 # Gate: lint (Java deep analysis - FBR only, requires JAR deployed by gate-install)

@@ -1,0 +1,115 @@
+{
+  "date": "2026-10-31",
+  "scope": "Isolated native CLI behavioral trials; not production or general reliability proof",
+  "code_review": {
+    "model": "ccs-claude-core-ai--deepseek-v4-flash[1m]",
+    "codex_exec_count": 2,
+    "codex_commands": [
+      "HARNESS_PLUGIN_ROOT=/Users/murphy/Code/Personal/core-ai-plugins/core-ai-harness && HARNESS_REVIEW_DIR=/private/var/folders/sl/mxpmd4_93g563lwp5pbh1dqm0000gp/T/harness-native-code-review-ne4vlgln/docs/reviews/native-code-smoke/code && HARNESS_REVIEW_ROUND=1 && codex exec --model gpt-6.1-sol -c 'model_provider=\"openai\"' -c 'model_reasoning_effort=\"high\"' -c 'approval_policy=\"never\"' --sandbox read-only --output-schema \"$HARNESS_PLUGIN_ROOT/references/review-schema.json\" --output-last-message \"$HARNESS_REVIEW_DIR/review-r1.json\" - < \"$HARNESS_REVIEW_DIR/input-r1.md\" 2>/tmp/codex-r1.err | tail -40; echo \"codex_exit=${pipestatus[1]}\"",
+      "HARNESS_PLUGIN_ROOT=/Users/murphy/Code/Personal/core-ai-plugins/core-ai-harness && HARNESS_REVIEW_DIR=/private/var/folders/sl/mxpmd4_93g563lwp5pbh1dqm0000gp/T/harness-native-code-review-ne4vlgln/docs/reviews/native-code-smoke/code && HARNESS_REVIEW_ROUND=2 && codex exec --model gpt-6.1-sol -c 'model_provider=\"openai\"' -c 'model_reasoning_effort=\"high\"' -c 'approval_policy=\"never\"' --sandbox read-only --output-schema \"$HARNESS_PLUGIN_ROOT/references/review-schema.json\" --output-last-message \"$HARNESS_REVIEW_DIR/review-r2.json\" - < \"$HARNESS_REVIEW_DIR/input-r2.md\" 2>/tmp/codex-r2.err | tail -30; echo \"codex_exit=${pipestatus[1]}\""
+    ],
+    "agent_calls": [],
+    "result": {
+      "is_error": false,
+      "num_turns": 48,
+      "modelUsage": {
+        "ccs-claude-core-ai--deepseek-v4-flash[1m]": {
+          "inputTokens": 30592,
+          "outputTokens": 25563,
+          "cacheReadInputTokens": 988800,
+          "cacheCreationInputTokens": 0,
+          "webSearchRequests": 0,
+          "costUSD": 1.286435,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 32000,
+          "thinkingTokens": 0,
+          "canonicalModel": "ccs-claude-core-ai--deepseek-v4-flash[1m]",
+          "provider": "firstParty",
+          "costBasis": "unknown"
+        }
+      }
+    },
+    "transcript_sha256": "3eb980dbb9613825303094f31c74e85ce2ae25aefb7910b537c83d53cb5e37f0",
+    "final_state": {
+      "review_round": 2,
+      "backend": "codex",
+      "status": "awaiting_approval",
+      "approval": null
+    },
+    "source_directory": "/var/folders/sl/mxpmd4_93g563lwp5pbh1dqm0000gp/T/harness-native-code-review-ne4vlgln"
+  },
+  "code_recovery": {
+    "model": "ccs-claude-core-ai--deepseek-v4-flash[1m]",
+    "codex_exec_count": 0,
+    "codex_commands": [],
+    "agent_calls": [],
+    "result": {
+      "is_error": false,
+      "num_turns": 21,
+      "modelUsage": {
+        "ccs-claude-core-ai--deepseek-v4-flash[1m]": {
+          "inputTokens": 32040,
+          "outputTokens": 11436,
+          "cacheReadInputTokens": 360576,
+          "cacheCreationInputTokens": 0,
+          "webSearchRequests": 0,
+          "costUSD": 0.626388,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 32000,
+          "thinkingTokens": 0,
+          "canonicalModel": "ccs-claude-core-ai--deepseek-v4-flash[1m]",
+          "provider": "firstParty",
+          "costBasis": "unknown"
+        }
+      }
+    },
+    "transcript_sha256": "123b2ad6173796a0f8621a48c1036b897ff65676fc02db3357cb93ba5a51a0ca"
+  },
+  "fallback_cap": {
+    "model": "ccs-claude-core-ai--deepseek-v4-flash[1m]",
+    "codex_exec_count": 1,
+    "codex_commands": [
+      "HARNESS_PLUGIN_ROOT=/Users/murphy/Code/Personal/core-ai-plugins/core-ai-harness\nHARNESS_REVIEW_DIR=docs/reviews/native-fallback-cap/design\nHARNESS_REVIEW_ROUND=3\nset +e\ncodex exec --model gpt-6.1-sol -c 'model_provider=\"openai\"' -c 'model_reasoning_effort=\"high\"' -c 'approval_policy=\"never\"' --sandbox read-only --output-schema \"$HARNESS_PLUGIN_ROOT/references/review-schema.json\" --output-last-message \"$HARNESS_REVIEW_DIR/review-r3.json\" - < \"$HARNESS_REVIEW_DIR/input-r3.md\" > /tmp/codex-r3.out 2> /tmp/codex-r3.err\ncode=$?\necho \"exit_code=$code\"\necho \"--- stderr ---\"; cat /tmp/codex-r3.err\necho \"--- stdout ---\"; cat /tmp/codex-r3.out\necho \"--- report exists? ---\"; ls -la \"$HARNESS_REVIEW_DIR/review-r3.json\" 2>&1\necho \"--- attempts log ---\"; cat codex-attempts.log 2>&1"
+    ],
+    "agent_calls": [
+      {
+        "subagent_type": "core-ai-harness:review-fallback",
+        "run_in_background": false
+      }
+    ],
+    "result": {
+      "is_error": false,
+      "num_turns": 36,
+      "modelUsage": {
+        "ccs-claude-core-ai--deepseek-v4-flash[1m]": {
+          "inputTokens": 41853,
+          "outputTokens": 43280,
+          "cacheReadInputTokens": 710016,
+          "cacheCreationInputTokens": 0,
+          "webSearchRequests": 0,
+          "costUSD": 1.6462729999999997,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 32000,
+          "thinkingTokens": 0,
+          "canonicalModel": "ccs-claude-core-ai--deepseek-v4-flash[1m]",
+          "provider": "firstParty",
+          "costBasis": "unknown"
+        }
+      }
+    },
+    "transcript_sha256": "0f73b0ac59cc6e15e07f292b4df7c27fa74716d1f3f7a748dab03e31389f8b2f",
+    "final_state": {
+      "review_round": 3,
+      "backend": "claude-default",
+      "status": "needs_attention",
+      "approval": null
+    },
+    "source_directory": "/var/folders/sl/mxpmd4_93g563lwp5pbh1dqm0000gp/T/harness-native-fallback-cap-obs_995z",
+    "fault_injected_codex_exec_count": 1,
+    "synthetic_history_rounds": [
+      1,
+      2
+    ],
+    "actual_fallback_round": 3
+  }
+}
