@@ -12,7 +12,23 @@ a verb means adding a file and one line here.
 
 from __future__ import annotations
 
-from . import init, status
+from . import (
+    init,
+    status,
+    locate,
+    flow,
+    chain,
+    keys,
+    trace,
+)
 
 #: Registration order is the order shown in --help.
-VERB_MODULES = (init, status)
+VERB_MODULES = (
+    init,
+    status,
+    locate,
+    flow,
+    chain,
+    keys,
+    trace,
+)
